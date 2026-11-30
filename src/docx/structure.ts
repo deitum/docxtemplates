@@ -3,11 +3,11 @@
  * as data rather than as control flow.
  *
  * Three separate things used to be tangled into the walk: which tags may not be
- * left empty and what to fill them with, where a node built by IMAGE / LINK /
- * HTML gets spliced in, and when a paragraph, row or cell that rendered to
- * nothing should disappear. They were spread through `moveOutputUp` and a
- * four-branch `dropDeadOutputNode`, where none of them could be read on its own,
- * let alone tested on its own.
+ * left empty and what to fill them with (or whether to drop them), where a node
+ * built by IMAGE / LINK / HTML gets spliced in, and when a paragraph, row or
+ * cell that rendered to nothing should disappear. They were spread through
+ * `moveOutputUp` and a four-branch `dropDeadOutputNode`, where none of them
+ * could be read on its own, let alone tested on its own.
  *
  * Each rule carries the reason it exists: these are the corners where "why does
  * my table lose a column" gets decided, and the answer should be legible.
@@ -55,6 +55,56 @@ export function fillRequiredChildren(node: Node): void {
       _attrs: {},
     });
   }
+}
+
+// ==========================================
+// Tables and rows left with nothing in them
+// ==========================================
+
+export type HollowRule = {
+  /** The tag being closed. */
+  tag: string;
+  /** It goes, unless it holds one of these, at any depth. */
+  needs: string;
+  /** Why it cannot stay as it is. */
+  reason: string;
+};
+
+/**
+ * Commands can leave a table or a row with its properties and nothing else:
+ * every row dropped for holding only commands or left out of a branch that is
+ * not rendered, every cell dropped as the scaffolding of a construct that spans
+ * cells. A cell in that state is filled, see {@link TAG_SHOULD_CONTAIN}; there
+ * is nothing sensible to fill these with, so they go.
+ */
+export const HOLLOW_RULES: readonly HollowRule[] = [
+  {
+    tag: WTag.tbl,
+    needs: WTag.tr,
+    reason:
+      'A table is one row at least. With none it has nothing to show, and ' +
+      'it is not a table Word is documented to accept.',
+  },
+  {
+    tag: WTag.tr,
+    needs: WTag.tc,
+    reason:
+      'Word reports a document holding a row with no cells as damaged, ' +
+      'though the schema allows one. Every cell of it was dropped, so ' +
+      'nothing of the row was meant to render.',
+  },
+];
+
+// At any depth: Word wraps rows and cells in content controls (`w:sdt`)
+const holds = (node: Node, tag: string): boolean =>
+  node._children.some(child => tagOf(child) === tag || holds(child, tag));
+
+/** Whether a node that has just been finished is one {@link HOLLOW_RULES} drops. */
+export function isHollow(node: Node): boolean {
+  const tag = tagOf(node);
+  for (const rule of HOLLOW_RULES)
+    if (rule.tag === tag) return !holds(node, rule.needs);
+  return false;
 }
 
 // ==========================================

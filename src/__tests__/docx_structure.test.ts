@@ -10,12 +10,14 @@ import { newContext } from '../context';
 import {
   DROP_RULES,
   fillRequiredChildren,
+  HOLLOW_RULES,
+  isHollow,
   PENDING_SLOTS,
   TAG_SHOULD_CONTAIN,
 } from '../docx/structure';
-import { isPropertiesTag, WTag, WpTag } from '../ooxml';
+import { isPropertiesTag, rangeMarkerOf, WTag, WpTag } from '../ooxml';
 import { resolveOptions } from '../options';
-import { newNonTextNode, tagOf } from '../reportUtils';
+import { newNonTextNode, newTextNode, tagOf } from '../reportUtils';
 import { type Context, type Node } from '../types';
 
 const ctxWith = (): Context => newContext(resolveOptions({}));
@@ -60,6 +62,71 @@ describe('TAG_SHOULD_CONTAIN', () => {
     // Otherwise the rule would add a child on every pass, forever.
     for (const rule of TAG_SHOULD_CONTAIN) {
       expect(rule.oneOf).toContain(rule.fill);
+    }
+  });
+});
+
+describe('HOLLOW_RULES', () => {
+  const properties = () => [
+    newNonTextNode('w:tblPr'),
+    newNonTextNode(WTag.tblGrid, {}, [newNonTextNode('w:gridCol')]),
+  ];
+
+  it('tells a table left with nothing but its properties', () => {
+    expect(isHollow(newNonTextNode(WTag.tbl, {}, properties()))).toBe(true);
+    expect(isHollow(newNonTextNode(WTag.tbl))).toBe(true);
+  });
+
+  it('leaves a table that has a row alone', () => {
+    const table = newNonTextNode(WTag.tbl, {}, [
+      ...properties(),
+      newNonTextNode(WTag.tr, {}, [newNonTextNode(WTag.tc)]),
+    ]);
+    expect(isHollow(table)).toBe(false);
+  });
+
+  it('tells a row left with nothing but its properties', () => {
+    const row = newNonTextNode(WTag.tr, {}, [newNonTextNode('w:trPr')]);
+    expect(isHollow(row)).toBe(true);
+    expect(isHollow(newNonTextNode(WTag.tr))).toBe(true);
+  });
+
+  it('leaves a row that has a cell alone, even an empty one', () => {
+    const row = newNonTextNode(WTag.tr, {}, [
+      newNonTextNode('w:trPr'),
+      newNonTextNode(WTag.tc),
+    ]);
+    expect(isHollow(row)).toBe(false);
+  });
+
+  it('finds the rows and cells that are wrapped in a content control', () => {
+    const wrapped = (node: Node) =>
+      newNonTextNode('w:sdt', {}, [
+        newNonTextNode('w:sdtPr'),
+        newNonTextNode('w:sdtContent', {}, [node]),
+      ]);
+    const cell = newNonTextNode(WTag.tc);
+    const row = newNonTextNode(WTag.tr, {}, [wrapped(cell)]);
+    expect(isHollow(row)).toBe(false);
+    expect(isHollow(newNonTextNode(WTag.tbl, {}, [wrapped(row)]))).toBe(false);
+    // The wrapper alone is nothing
+    const empty = newNonTextNode('w:sdt', {}, [newNonTextNode('w:sdtContent')]);
+    expect(isHollow(newNonTextNode(WTag.tbl, {}, [empty]))).toBe(true);
+  });
+
+  it('says nothing of the other tags', () => {
+    // A cell is filled instead, see `TAG_SHOULD_CONTAIN`
+    for (const tag of [WTag.tc, WTag.p, WTag.r, 'w:body'])
+      expect(isHollow(newNonTextNode(tag))).toBe(false);
+    expect(isHollow(newTextNode(''))).toBe(false);
+  });
+
+  it('has one rule per tag, each with its reason', () => {
+    const tags = HOLLOW_RULES.map(rule => rule.tag);
+    expect(new Set(tags).size).toEqual(tags.length);
+    for (const rule of HOLLOW_RULES) {
+      expect(rule.tag).not.toEqual(rule.needs);
+      expect(rule.reason.length).toBeGreaterThan(40);
     }
   });
 });
@@ -166,6 +233,41 @@ describe('isPropertiesTag', () => {
       expect(isPropertiesTag(tag)).toBe(false);
     // A text node
     expect(isPropertiesTag(null)).toBe(false);
+  });
+});
+
+describe('rangeMarkerOf', () => {
+  it('tells where a range starts from where it ends', () => {
+    expect(rangeMarkerOf('w:bookmarkStart')).toEqual({
+      range: 'w:bookmark',
+      isStart: true,
+    });
+    expect(rangeMarkerOf('w:bookmarkEnd')).toEqual({
+      range: 'w:bookmark',
+      isStart: false,
+    });
+  });
+
+  it('tells the ranges apart: their ids are counted separately', () => {
+    const ranges = [
+      'w:bookmark',
+      'w:commentRange',
+      'w:perm',
+      'w:moveFromRange',
+      'w:moveToRange',
+    ];
+    for (const range of ranges) {
+      expect(rangeMarkerOf(`${range}Start`)).toEqual({ range, isStart: true });
+      expect(rangeMarkerOf(`${range}End`)).toEqual({ range, isStart: false });
+    }
+  });
+
+  it('knows no other tag, however it is named', () => {
+    // `w:numStart` restarts the numbering of footnotes, `w:start` is a border
+    for (const tag of ['w:numStart', 'w:start', 'w:end', 'w:p', 'w:r'])
+      expect(rangeMarkerOf(tag)).toBeUndefined();
+    // A text node
+    expect(rangeMarkerOf(null)).toBeUndefined();
   });
 });
 

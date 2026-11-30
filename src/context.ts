@@ -39,6 +39,7 @@ function newWalkState(): WalkState {
     suppressedBuffers: emptyBuffers(),
     detached: new WeakSet(),
     properties: new WeakSet(),
+    ranges: new Map(),
     isCollectingCommand: false,
     command: '',
     openIfCount: 0,

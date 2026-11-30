@@ -25,8 +25,11 @@ import {
   randomData,
   reportShape,
   seededRandom,
+  structureProblems,
   templateOf,
+  unpairedBookmarks,
 } from './templateFuzz';
+import { type Node } from '../types';
 
 const SEEDS = Number(process.env.FUZZ_SEEDS ?? 60);
 const DATA_PER_TEMPLATE = 3;
@@ -65,6 +68,31 @@ const SPLIT_LAYOUTS: Layout[] = [
   { maxCuts: 12, decorate: true },
 ];
 
+/** The report of a case, with its paragraphs cut into runs as `layout` says. */
+const renderReport = async (
+  c: FuzzCase,
+  opts: FuzzOptions,
+  data: FuzzData,
+  layout: Layout,
+  layoutSeed: number
+): Promise<Node> =>
+  createReport(
+    {
+      template: await templateOf(
+        c.paragraphs,
+        seededRandom(layoutSeed),
+        layout
+      ),
+      data,
+      noSandbox: true,
+      cmdDelimiter: c.delimiters,
+      // Small templates: a loop that runs away is a bug, and should fail fast
+      maximumWalkingDepth: 200_000,
+      ...(opts.errors ? { errorHandler: () => ERROR_VALUE } : {}),
+    },
+    'JS'
+  );
+
 /** The report, reduced to its shape, or the message of the error it threw. */
 const renderCase = async (
   c: FuzzCase,
@@ -73,24 +101,8 @@ const renderCase = async (
   layout: Layout,
   layoutSeed: number
 ): Promise<string> => {
-  const template = await templateOf(
-    c.paragraphs,
-    seededRandom(layoutSeed),
-    layout
-  );
   try {
-    const report = await createReport(
-      {
-        template,
-        data,
-        noSandbox: true,
-        cmdDelimiter: c.delimiters,
-        // Small templates: a loop that runs away is a bug, and should fail fast
-        maximumWalkingDepth: 200_000,
-        ...(opts.errors ? { errorHandler: () => ERROR_VALUE } : {}),
-      },
-      'JS'
-    );
+    const report = await renderReport(c, opts, data, layout, layoutSeed);
     return JSON.stringify(reportShape(report));
   } catch (err) {
     return `ERROR ${(err as Error).message}`;
@@ -157,6 +169,49 @@ describe.each(CONFIGS)('$name', ({ opts, delimiters }) => {
         }
       }
       expect(firstFew(failures)).toEqual('');
+    }
+  );
+
+  it(
+    'renders a document that is sound, however the runs are cut',
+    { timeout: 120_000 },
+    async () => {
+      // Also for the templates whose report is not pinned down: whatever
+      // they render, Word has to open it. The bookmarks are those Word leaves
+      // between runs, see `BETWEEN_RUNS`.
+      const failures: string[] = [];
+      let checked = 0;
+      const layouts = [SINGLE_RUNS, ...SPLIT_LAYOUTS.filter(l => l.decorate)];
+      for (const { c, data, id } of cases(opts, delimiters)) {
+        for (const [k, layout] of layouts.entries()) {
+          const layoutSeed = c.seed * 104729 + k;
+          let report: Node;
+          try {
+            report = await renderReport(c, opts, data, layout, layoutSeed);
+          } catch {
+            // A template that is rejected renders nothing to check
+            continue;
+          }
+          checked++;
+          const problems = [
+            ...new Set(structureProblems(report)),
+            ...Object.entries(unpairedBookmarks(report)).map(
+              ([bookmark, count]) =>
+                `bookmark ${bookmark}: ${count} more starts than ends`
+            ),
+          ];
+          if (problems.length === 0) continue;
+          failures.push(
+            `${id}, layout ${k} (seed ${layoutSeed}): ` +
+              `${JSON.stringify(c.paragraphs)}\n` +
+              `data: ${JSON.stringify(data)}\n` +
+              `problems: ${problems.join('; ')}`
+          );
+          break;
+        }
+      }
+      expect(firstFew(failures)).toEqual('');
+      expect(checked).toBeGreaterThan(SEEDS);
     }
   );
 });

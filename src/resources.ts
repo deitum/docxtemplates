@@ -67,7 +67,9 @@ export type Resources = {
 
   /**
    * The last `w:rPr` seen, so that a LINK can inherit the formatting of the run
-   * it replaces.
+   * it replaces. The node of the template, which each link makes a copy of:
+   * the walk goes back to it when it goes back to where a FOR/IF construct
+   * opened, and a FOR makes several links of one LINK.
    */
   textRunProps: NonTextNode | undefined;
 };

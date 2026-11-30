@@ -513,7 +513,7 @@ const expectedRows = (
  * thus shares the paragraph of whatever renders before it there, if anything
  * does, and text ahead of a construct renders once, before it, however many
  * times the construct renders. The report leaves out the paragraphs that come
- * out empty.
+ * out empty, and the tables none of whose rows render.
  */
 type Report = {
   text: (s: string) => void;
@@ -537,7 +537,8 @@ const newReport = (): Report => {
     end,
     table: rows => {
       end();
-      shape.push({ rows });
+      // A table none of whose rows render is not in the report
+      if (rows.length > 0) shape.push({ rows });
     },
     shape: () => {
       end();
@@ -786,6 +787,64 @@ const nonEmptyParagraphs = (node: Node): string[] => {
     return text === '' ? [] : [text];
   }
   return node._children.flatMap(nonEmptyParagraphs);
+};
+
+const hasBelow = (node: Node, tags: string[]): boolean =>
+  node._children.some(
+    child =>
+      !child._fTextNode && (tags.includes(child._tag) || hasBelow(child, tags))
+  );
+
+/**
+ * What commands must not leave behind, as Word reports a document as damaged
+ * for the last two at least: a table with no rows, a row with no cells, a
+ * cell with no paragraph. One line per offender; none for a sound report.
+ */
+export const structureProblems = (report: Node): string[] => {
+  const problems: string[] = [];
+  const visit = (node: Node) => {
+    if (node._fTextNode) return;
+    if (node._tag === 'w:tbl' && !hasBelow(node, ['w:tr']))
+      problems.push('a table with no rows');
+    if (node._tag === 'w:tr' && !hasBelow(node, ['w:tc']))
+      problems.push('a row with no cells');
+    if (
+      node._tag === 'w:tc' &&
+      !node._children.some(
+        child => isElement(child, 'w:p') || isElement(child, 'w:altChunk')
+      )
+    )
+      problems.push('a cell with no paragraph');
+    node._children.forEach(visit);
+  };
+  visit(report);
+  return problems;
+};
+
+/**
+ * How many more `w:bookmarkStart` than `w:bookmarkEnd` the report holds, by
+ * `w:id`: nothing for a report whose bookmarks all start and end.
+ */
+export const unpairedBookmarks = (report: Node): Record<string, number> => {
+  const balance: Record<string, number> = {};
+  const visit = (node: Node) => {
+    if (node._fTextNode) return;
+    const step =
+      node._tag === 'w:bookmarkStart'
+        ? 1
+        : node._tag === 'w:bookmarkEnd'
+          ? -1
+          : 0;
+    if (step !== 0) {
+      const id = String(node._attrs['w:id']);
+      balance[id] = (balance[id] ?? 0) + step;
+    }
+    node._children.forEach(visit);
+  };
+  visit(report);
+  return Object.fromEntries(
+    Object.entries(balance).filter(([, count]) => count !== 0)
+  );
 };
 
 /** The `ReportShape` of a rendered report. */

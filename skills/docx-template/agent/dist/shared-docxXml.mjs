@@ -81,6 +81,7 @@ var RAttr = /* @__PURE__ */ ((RAttr2) => {
 var WAttr = /* @__PURE__ */ ((WAttr2) => {
   WAttr2["val"] = "w:val";
   WAttr2["history"] = "w:history";
+  WAttr2["id"] = "w:id";
   return WAttr2;
 })(WAttr || {});
 var XmlAttr = /* @__PURE__ */ ((XmlAttr2) => {
@@ -168,6 +169,20 @@ const ROTATION_UNITS_PER_DEGREE = 6e4;
 const BUFFER_TAGS = ["w:p" /* p */, "w:tr" /* tr */, "w:tc" /* tc */];
 const isBufferTag = (tag) => tag === "w:p" /* p */ || tag === "w:tr" /* tr */ || tag === "w:tc" /* tc */;
 const isPropertiesTag = (tag) => tag != null && (tag.endsWith("Pr") || tag.endsWith("PrEx") || tag === "w:tblGrid" /* tblGrid */);
+const RANGES = [
+  "w:bookmark",
+  "w:commentRange",
+  "w:perm",
+  "w:moveFromRange",
+  "w:moveToRange"
+];
+const RANGE_MARKERS = new Map(
+  RANGES.flatMap((range) => [
+    [`${range}Start`, { range, isStart: true }],
+    [`${range}End`, { range, isStart: false }]
+  ])
+);
+const rangeMarkerOf = (tag) => tag == null ? void 0 : RANGE_MARKERS.get(tag);
 
 const noSink = () => {
 };
@@ -2418,6 +2433,11 @@ const addChild = (parent, child) => {
   child._parent = parent;
   return child;
 };
+const cloneTree = (node) => {
+  const copy = cloneNodeWithoutChildren(node);
+  for (const child of node._children) addChild(copy, cloneTree(child));
+  return copy;
+};
 const getCurLoop = (ctx) => ctx.scope.loops[ctx.scope.loops.length - 1] ?? null;
 const isIfBranchSuppressed = (loop) => loop.isIf === true && loop.ifCurrentBranch != null && loop.ifActiveBranch != null && loop.ifCurrentBranch !== loop.ifActiveBranch;
 const isLoopSkippingOutput = (loop) => loop.idx <= EXPLORATION_PASS || isIfBranchSuppressed(loop);
@@ -2444,7 +2464,8 @@ const recordOpening = (ctx) => {
     level: ctx.walk.level,
     buffers: copyBuffers(ctx.walk.buffers),
     cell: ctx.walk.cell && { ...ctx.walk.cell },
-    pending: ctx.resources.savePending()
+    pending: ctx.resources.savePending(),
+    textRunProps: ctx.resources.textRunProps
   };
 };
 const isLoopExploring = (ctx) => {
@@ -2687,7 +2708,7 @@ const processLink = (ctx, linkPars) => {
       [
         node$1(WTag.r, {}, [
           // A link with no formatting of its own gets the conventional underline
-          textRunProps || node$1(WTag.rPr, {}, [
+          textRunProps && cloneTree(textRunProps) || node$1(WTag.rPr, {}, [
             node$1(WTag.u, { [WAttr.val]: UNDERLINE_SINGLE })
           ]),
           node$1(WTag.t, {}, [newTextNode(label)])
@@ -2724,6 +2745,7 @@ function newWalkState() {
     suppressedBuffers: emptyBuffers(),
     detached: /* @__PURE__ */ new WeakSet(),
     properties: /* @__PURE__ */ new WeakSet(),
+    ranges: /* @__PURE__ */ new Map(),
     isCollectingCommand: false,
     command: "",
     openIfCount: 0,
@@ -18610,6 +18632,25 @@ function fillRequiredChildren(node) {
     });
   }
 }
+const HOLLOW_RULES = [
+  {
+    tag: WTag.tbl,
+    needs: WTag.tr,
+    reason: "A table is one row at least. With none it has nothing to show, and it is not a table Word is documented to accept."
+  },
+  {
+    tag: WTag.tr,
+    needs: WTag.tc,
+    reason: "Word reports a document holding a row with no cells as damaged, though the schema allows one. Every cell of it was dropped, so nothing of the row was meant to render."
+  }
+];
+const holds = (node, tag) => node._children.some((child) => tagOf(child) === tag || holds(child, tag));
+function isHollow(node) {
+  const tag = tagOf(node);
+  for (const rule of HOLLOW_RULES)
+    if (rule.tag === tag) return !holds(node, rule.needs);
+  return false;
+}
 const PENDING_SLOTS = [
   { tag: WTag.t, kind: "image" },
   { tag: WTag.r, kind: "link" },
@@ -18849,18 +18890,22 @@ function advance({
   return { node: parent, move: "UP" /* up */ };
 }
 function dropDeadOutputNode(nodeIn, nodeOut, ctx) {
-  const tag = tagOf(nodeOut);
-  if (!isBufferTag(tag)) return;
+  const hollow = isHollow(nodeOut);
+  if (!hollow && !isBufferTag(tagOf(nodeOut))) return;
   const parent = nodeOut._parent;
   if (parent._children[parent._children.length - 1] !== nodeOut) return;
-  const buffers = (isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers)[tag];
-  const heldOnlyCommands = buffers.text === "" && buffers.cmds !== "" && !buffers.hasInsertedText;
-  if (!heldOnlyCommands) return;
-  const rule = DROP_RULES[tag];
-  if (rule.keep({ nodeIn, nodeOut, ctx })) {
-    return;
-  }
+  if (!hollow && !heldOnlyCommands(nodeIn, nodeOut, ctx)) return;
   parent._children.pop();
+}
+function heldOnlyCommands(nodeIn, nodeOut, ctx) {
+  const tag = tagOf(nodeOut);
+  if (!isBufferTag(tag)) return false;
+  const buffers = (isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers)[tag];
+  if (buffers.text !== "" || buffers.cmds === "" || buffers.hasInsertedText)
+    return false;
+  const rule = DROP_RULES[tag];
+  if (!rule.keep({ nodeIn, nodeOut, ctx })) return true;
+  return false;
 }
 function moveOutputUp(nodeIn, nodeOut, ctx) {
   for (const loop of ctx.scope.loops) {
@@ -18880,7 +18925,7 @@ function moveOutputUp(nodeIn, nodeOut, ctx) {
       replaceOutputNode(nodeOut, ctx, pending.node, pending.extra);
   }
   fillRequiredChildren(nodeOut);
-  if (tag === WTag.rPr) ctx.resources.textRunProps = nodeOut;
+  if (tag === WTag.rPr) ctx.resources.textRunProps = nodeIn;
   if (tagOf(nodeIn) === WTag.r) ctx.resources.textRunProps = void 0;
   return nodeOut;
 }
@@ -18909,13 +18954,18 @@ async function appendOutputNode(data, nodeIn, nodeOut, ctx, move, processor, err
   const newNode = cloneNodeWithoutChildren(nodeIn);
   newNode._parent = nodeOut;
   const suppressed = isLoopExploring(ctx);
-  if (!suppressed) {
+  const range = rangeOf(newNode);
+  if (range != null && !range.isStart) {
+    appendRangeEnd(newNode, range.key, ctx);
+  } else if (!suppressed) {
     nodeOut._children.push(newNode);
+    if (range != null) ctx.walk.ranges.set(range.key, { start: newNode });
   } else if (isPropertiesTag(tag) || ctx.walk.properties.has(nodeOut)) {
     nodeOut._children.push(newNode);
     ctx.walk.properties.add(newNode);
   } else {
     ctx.walk.detached.add(newNode);
+    if (range != null) ctx.walk.ranges.delete(range.key);
   }
   if (!suppressed && (tag === WpTag.docPr || tag === VTag.shape)) {
     assignNewShapeId(newNode, ctx);
@@ -18942,11 +18992,44 @@ function attachToOutput(node, walk) {
   for (let cur = node; walk.detached.has(cur); cur = cur._parent) {
     walk.detached.delete(cur);
     cur._parent._children.push(cur);
+    const tag = tagOf(cur);
+    if (isBufferTag(tag)) walk.buffers[tag].text = "";
   }
+}
+function rangeOf(node) {
+  const marker = rangeMarkerOf(tagOf(node));
+  if (marker == null) return void 0;
+  const id = node._attrs[WAttr.id];
+  if (id == null) return void 0;
+  return { key: `${marker.range} ${id}`, isStart: marker.isStart };
+}
+function appendRangeEnd(node, key, ctx) {
+  const { detached, ranges } = ctx.walk;
+  const range = ranges.get(key);
+  if (range == null || !isInOutput(range.start) || range.end != null && isInOutput(range.end)) {
+    detached.add(node);
+    return;
+  }
+  const nodeOut = node._parent;
+  let parent = nodeOut;
+  while (detached.has(parent)) parent = parent._parent;
+  if (parent === nodeOut) {
+    nodeOut._children.push(node);
+    range.end = node;
+    return;
+  }
+  detached.add(node);
+  range.end = addChild(parent, cloneNodeWithoutChildren(node));
+}
+function isInOutput(node) {
+  for (let cur = node; cur._parent != null; cur = cur._parent)
+    if (cur._parent._children.lastIndexOf(cur) < 0) return false;
+  return true;
 }
 function jumpBack(endIn, endOut, loop, ctx) {
   const nodeOut = loop.idx === 0 ? resumeAtOpening(loop.opening, ctx) : reopen(endIn, endOut, loop, ctx);
   ctx.walk.level = loop.opening.level;
+  ctx.resources.textRunProps = loop.opening.textRunProps;
   return nodeOut;
 }
 function resumeAtOpening(opening, ctx) {
@@ -18984,8 +19067,9 @@ function reopen(endIn, endOut, loop, ctx) {
     const next = path[i + 1];
     for (const child of node._children) {
       if (child === next) break;
-      if (isPropertiesTag(tagOf(child)))
-        copy._children.push(cloneTree(child, copy));
+      const childTag = tagOf(child);
+      if (isPropertiesTag(childTag)) addChild(copy, cloneTree(child));
+      else if (childTag === WTag.tc) addChild(copy, emptyCellLike(child));
     }
     const tag = tagOf(node);
     if (isBufferTag(tag)) {
@@ -19001,12 +19085,13 @@ function reopen(endIn, endOut, loop, ctx) {
   parentOut._text = "";
   return parentOut;
 }
-const cloneTree = (node, parent) => {
-  const copy = cloneNodeWithoutChildren(node);
-  copy._parent = parent;
-  copy._children = node._children.map((child) => cloneTree(child, copy));
+function emptyCellLike(cell) {
+  const copy = cloneNodeWithoutChildren(cell);
+  for (const child of cell._children)
+    if (isPropertiesTag(tagOf(child))) addChild(copy, cloneTree(child));
+  fillRequiredChildren(copy);
   return copy;
-};
+}
 function collectUnterminatedConstructErrors(ctx, errors) {
   const report = (err) => {
     if (ctx.options.failFast) throw err;

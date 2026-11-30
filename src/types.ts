@@ -398,6 +398,14 @@ export type WalkState = {
    */
   properties: WeakSet<Node>;
 
+  /**
+   * The markers of each range (a bookmark, the text of a comment...) that the
+   * walk last built into the output, by range and id; see `rangeMarkerOf`.
+   * The end of a range goes where its start is, into the report or not, and
+   * there once.
+   */
+  ranges: Map<string, { start: Node; end?: Node }>;
+
   /** Whether the cursor is between an opening and a closing delimiter. */
   isCollectingCommand: boolean;
   /** The command collected so far. */
@@ -520,6 +528,8 @@ export type Opening = {
   cell: CellStatus | undefined;
   /** The nodes IMAGE/LINK/HTML commands ahead of it had left to splice in. */
   pending: PendingSnapshot;
+  /** What a LINK would be formatted with; see `Resources.textRunProps`. */
+  textRunProps: NonTextNode | undefined;
 };
 
 // ==========================================

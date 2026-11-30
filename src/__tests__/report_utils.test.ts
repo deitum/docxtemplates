@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   addChild,
   cloneNodeWithoutChildren,
+  cloneTree,
   getFirstChild,
   getNextSibling,
   insertTextSiblingAfter,
@@ -52,6 +53,48 @@ describe('cloneNodeWithoutChildren', () => {
       _fTextNode: true,
       _text: 'hi',
     });
+  });
+});
+
+describe('cloneTree', () => {
+  it('copies a node and everything below it', () => {
+    const bold = newNonTextNode('w:b', { 'w:val': '1' });
+    const rPr = newNonTextNode('w:rPr', {}, [
+      bold,
+      newNonTextNode('w:rFonts', { 'w:ascii': 'Arial' }),
+    ]);
+    const copy = cloneTree(rPr);
+    expect(copy).toEqual(rPr);
+    expect(copy).not.toBe(rPr);
+    expect(copy._children[0]).not.toBe(bold);
+  });
+
+  it('links the copies to one another, and the copy to nothing', () => {
+    const { run, tNode, textNode } = makeRun('hi');
+    newNonTextNode('w:p', {}, [run]);
+    const copy = cloneTree(run);
+    expect(copy._parent).toBeUndefined();
+    const tCopy = copy._children[0] as Node;
+    expect(tCopy).not.toBe(tNode);
+    expect(tCopy._parent).toBe(copy);
+    const textCopy = tCopy._children[0] as Node;
+    expect(textCopy).toEqual({ ...textNode, _parent: tCopy });
+    expect(textCopy._parent).toBe(tCopy);
+  });
+});
+
+describe('recordOpening', () => {
+  it('records what a LINK would be formatted with', () => {
+    // So that going back to the opening command goes back to that too
+    const ctx = newContext(resolveOptions({}));
+    const { textNode } = makeRun('');
+    ctx.walk.textOut = textNode;
+    expect(recordOpening(ctx).textRunProps).toBeUndefined();
+    const rPr = newNonTextNode('w:rPr', {}, [newNonTextNode('w:b')]);
+    ctx.resources.textRunProps = rPr;
+    const opening = recordOpening(ctx);
+    ctx.resources.textRunProps = undefined;
+    expect(opening.textRunProps).toBe(rPr);
   });
 });
 

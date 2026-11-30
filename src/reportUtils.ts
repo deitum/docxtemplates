@@ -146,6 +146,13 @@ export const addChild = (parent: Node, child: Node): Node => {
   return child;
 };
 
+/** A copy of a node and of everything below it, with no parent. */
+export const cloneTree = (node: Node): Node => {
+  const copy = cloneNodeWithoutChildren(node);
+  for (const child of node._children) addChild(copy, cloneTree(child));
+  return copy;
+};
+
 /** One node, as a single line, for the debug log. */
 export const debugPrintNode = (node: Node) =>
   JSON.stringify(
@@ -213,6 +220,7 @@ export const recordOpening = (ctx: Context): Opening => {
     buffers: copyBuffers(ctx.walk.buffers),
     cell: ctx.walk.cell && { ...ctx.walk.cell },
     pending: ctx.resources.savePending(),
+    textRunProps: ctx.resources.textRunProps,
   };
 };
 

@@ -10,6 +10,7 @@ import { type CommandProcessor, processCmd } from './commands/execute';
 import {
   DROP_RULES,
   fillRequiredChildren,
+  isHollow,
   PENDING_SLOTS,
 } from './docx/structure';
 import {
@@ -17,7 +18,9 @@ import {
   DrawAttr,
   isBufferTag,
   isPropertiesTag,
+  rangeMarkerOf,
   VTag,
+  WAttr,
   WpTag,
   WTag,
 } from './ooxml';
@@ -29,7 +32,9 @@ import {
   UnterminatedForLoopError,
 } from './errors';
 import {
+  addChild,
   cloneNodeWithoutChildren,
+  cloneTree,
   copyBuffers,
   debugPrintNode,
   getFirstChild,
@@ -223,9 +228,10 @@ function advance({
 }
 
 /**
- * Removes the paragraph, row or cell we have just finished building from the
- * output, if it held nothing but commands. Which survive anyway is stated in
- * `DROP_RULES`, not here.
+ * Removes the node we have just finished building from the output, if it is
+ * not to stay: a paragraph, row or cell that held nothing but commands, or a
+ * table or row left with nothing in it. Which survive anyway, and which are
+ * hollow, is stated in `DROP_RULES` and `HOLLOW_RULES`, not here.
  *
  * A node built while output was suppressed is not in the output to begin with.
  * One built before, and left while output is still suppressed, is judged by
@@ -234,27 +240,34 @@ function advance({
  * renders.
  */
 function dropDeadOutputNode(nodeIn: Node, nodeOut: Node, ctx: Context): void {
-  const tag = tagOf(nodeOut);
-  if (!isBufferTag(tag)) return;
+  const hollow = isHollow(nodeOut);
+  if (!hollow && !isBufferTag(tagOf(nodeOut))) return;
   // Not in the output, or replaced by what an HTML command produced
   const parent = nodeOut._parent as Node;
   if (parent._children[parent._children.length - 1] !== nodeOut) return;
-
-  const buffers = (
-    isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers
-  )[tag];
-  const heldOnlyCommands =
-    buffers.text === '' && buffers.cmds !== '' && !buffers.hasInsertedText;
-  if (!heldOnlyCommands) return;
-  const rule = DROP_RULES[tag];
-  if (rule.keep({ nodeIn, nodeOut, ctx })) {
-    if (logger.enabled) logger.debug(`Keeping empty ${tag}: ${rule.name}`);
-    return;
-  }
+  if (!hollow && !heldOnlyCommands(nodeIn, nodeOut, ctx)) return;
 
   // The node leaves the output, but keeps its parent link, so that the walk can
   // still move up the tree through it.
   parent._children.pop();
+}
+
+/**
+ * Whether the paragraph, row or cell being left held nothing but commands, and
+ * is not one of those that stay anyway.
+ */
+function heldOnlyCommands(nodeIn: Node, nodeOut: Node, ctx: Context): boolean {
+  const tag = tagOf(nodeOut);
+  if (!isBufferTag(tag)) return false;
+  const buffers = (
+    isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers
+  )[tag];
+  if (buffers.text !== '' || buffers.cmds === '' || buffers.hasInsertedText)
+    return false;
+  const rule = DROP_RULES[tag];
+  if (!rule.keep({ nodeIn, nodeOut, ctx })) return true;
+  if (logger.enabled) logger.debug(`Keeping empty ${tag}: ${rule.name}`);
+  return false;
 }
 
 /**
@@ -297,7 +310,7 @@ function moveOutputUp(nodeIn: Node, nodeOut: Node, ctx: Context): Node {
   fillRequiredChildren(nodeOut);
 
   // Remember the last `w:rPr` seen, so that a LINK can inherit its formatting
-  if (tag === WTag.rPr) ctx.resources.textRunProps = nodeOut as NonTextNode;
+  if (tag === WTag.rPr) ctx.resources.textRunProps = nodeIn as NonTextNode;
   if (tagOf(nodeIn) === WTag.r) ctx.resources.textRunProps = undefined;
 
   return nodeOut;
@@ -357,13 +370,18 @@ async function appendOutputNode(
   const newNode: Node = cloneNodeWithoutChildren(nodeIn);
   newNode._parent = nodeOut;
   const suppressed = isLoopExploring(ctx);
-  if (!suppressed) {
+  const range = rangeOf(newNode);
+  if (range != null && !range.isStart) {
+    appendRangeEnd(newNode, range.key, ctx);
+  } else if (!suppressed) {
     nodeOut._children.push(newNode);
+    if (range != null) ctx.walk.ranges.set(range.key, { start: newNode });
   } else if (isPropertiesTag(tag) || ctx.walk.properties.has(nodeOut)) {
     nodeOut._children.push(newNode);
     ctx.walk.properties.add(newNode);
   } else {
     ctx.walk.detached.add(newNode);
+    if (range != null) ctx.walk.ranges.delete(range.key);
   }
 
   // Renumber shapes, so that copies made by a FOR loop don't share an id
@@ -413,13 +431,86 @@ function afterCommand(
  * output resumes inside it, along with its ancestors that were left out too.
  * Each goes after the children its parent has, which are those built before
  * output was suppressed, and its properties.
+ *
+ * The text a paragraph, row or cell among them has held so far is not in the
+ * report. It is in the report for what follows, and goes if that is nothing,
+ * like one holding only commands: say the paragraph of `text+++ELSE+++` when
+ * it is the ELSE that renders.
  */
 function attachToOutput(node: Node, walk: WalkState): void {
   // Whatever is built while output is suppressed has a parent to go into
   for (let cur = node; walk.detached.has(cur); cur = cur._parent as Node) {
     walk.detached.delete(cur);
     (cur._parent as Node)._children.push(cur);
+    const tag = tagOf(cur);
+    if (isBufferTag(tag)) walk.buffers[tag].text = '';
   }
+}
+
+// ==========================================
+// Range markers
+// ==========================================
+
+/**
+ * The range a node marks the start or the end of, if any: `key` tells it from
+ * every other range of the part.
+ */
+function rangeOf(node: Node): { key: string; isStart: boolean } | undefined {
+  const marker = rangeMarkerOf(tagOf(node));
+  if (marker == null) return undefined;
+  const id = (node as NonTextNode)._attrs[WAttr.id];
+  if (id == null) return undefined;
+  return { key: `${marker.range} ${id}`, isStart: marker.isStart };
+}
+
+/**
+ * Puts the end marker of a range where its start marker is: in the report or
+ * out of it, whatever is being rendered where the range ends. Either marker
+ * without the other marks nothing.
+ *
+ * A range that starts in what renders, and ends in what does not, ends where
+ * output stops: in the nearest element around the marker that is in the
+ * report. One whose start is not in the report has no end in it either:
+ * because it starts in what is not rendered, or because its start went with a
+ * paragraph holding nothing but commands. And a range has one end: that of
+ * the first item, when it starts ahead of a FOR and ends in it.
+ *
+ * Whether a marker is in the report is looked up, not kept track of: what the
+ * exploration of a construct builds is dropped when the construct renders.
+ */
+function appendRangeEnd(node: Node, key: string, ctx: Context): void {
+  const { detached, ranges } = ctx.walk;
+  const range = ranges.get(key);
+  if (
+    range == null ||
+    !isInOutput(range.start) ||
+    (range.end != null && isInOutput(range.end))
+  ) {
+    detached.add(node);
+    return;
+  }
+  const nodeOut = node._parent as Node;
+  let parent = nodeOut;
+  while (detached.has(parent)) parent = parent._parent as Node;
+  if (parent === nodeOut) {
+    nodeOut._children.push(node);
+    range.end = node;
+    return;
+  }
+  // The walk goes on from `node`, whose parent is not in the report: a copy
+  // of it goes where the report stops
+  detached.add(node);
+  range.end = addChild(parent, cloneNodeWithoutChildren(node));
+}
+
+/**
+ * Whether a node that was put into the output is still there: neither it nor
+ * anything around it has been dropped or replaced since.
+ */
+function isInOutput(node: Node): boolean {
+  for (let cur = node; cur._parent != null; cur = cur._parent)
+    if (cur._parent._children.lastIndexOf(cur) < 0) return false;
+  return true;
 }
 
 // ==========================================
@@ -449,6 +540,9 @@ function jumpBack(
       ? resumeAtOpening(loop.opening, ctx)
       : reopen(endIn, endOut, loop, ctx);
   ctx.walk.level = loop.opening.level;
+  // What a LINK right after the opening command is formatted with: not what
+  // the walk went through last, on its way to the closing command
+  ctx.resources.textRunProps = loop.opening.textRunProps;
   return nodeOut;
 }
 
@@ -475,7 +569,9 @@ function resumeAtOpening(opening: Opening, ctx: Context): Node {
  * Every pass after the first one goes into a copy of the element the construct
  * repeats (the paragraph, row or cell holding its opening command, or the run
  * if it closes on the same line), with the properties of everything around the
- * opening command but nothing that precedes it.
+ * opening command but nothing that precedes it. The cells that precede it in
+ * its row are the exception: an empty cell stands in for each, or what follows
+ * the command in the row would move to their columns.
  *
  * First, the elements the pass leaves unfinished are finished off as if the
  * walk had left them: those around the closing command, up to the level the
@@ -516,8 +612,9 @@ function reopen(
     const next = path[i + 1];
     for (const child of node._children) {
       if (child === next) break;
-      if (isPropertiesTag(tagOf(child)))
-        copy._children.push(cloneTree(child, copy));
+      const childTag = tagOf(child);
+      if (isPropertiesTag(childTag)) addChild(copy, cloneTree(child));
+      else if (childTag === WTag.tc) addChild(copy, emptyCellLike(child));
     }
 
     // As if the walk had just started it, with the opening command
@@ -537,12 +634,14 @@ function reopen(
   return parentOut;
 }
 
-const cloneTree = (node: Node, parent: Node): Node => {
-  const copy = cloneNodeWithoutChildren(node);
-  copy._parent = parent;
-  copy._children = node._children.map(child => cloneTree(child, copy));
+/** A cell with the properties of `cell`, and nothing in it. */
+function emptyCellLike(cell: Node): Node {
+  const copy = cloneNodeWithoutChildren(cell);
+  for (const child of cell._children)
+    if (isPropertiesTag(tagOf(child))) addChild(copy, cloneTree(child));
+  fillRequiredChildren(copy);
   return copy;
-};
+}
 
 function collectUnterminatedConstructErrors(ctx: Context, errors: Error[]) {
   const report = (err: Error) => {
