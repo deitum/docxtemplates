@@ -25,6 +25,8 @@ export enum WTag {
   t = 'w:t',
   /** Table. */
   tbl = 'w:tbl',
+  /** The columns of a table. */
+  tblGrid = 'w:tblGrid',
   /** Table row. */
   tr = 'w:tr',
   /** Table cell. */
@@ -142,6 +144,8 @@ export enum WAttr {
   /** Carries the value of most WordprocessingML property elements. */
   val = 'w:val',
   history = 'w:history',
+  /** What the two markers of a range are matched by; see `rangeMarkerOf`. */
+  id = 'w:id',
 }
 
 export enum XmlAttr {
@@ -294,3 +298,51 @@ export type BufferTag = (typeof BUFFER_TAGS)[number];
 
 export const isBufferTag = (tag: string | null): tag is BufferTag =>
   tag === WTag.p || tag === WTag.tr || tag === WTag.tc;
+
+// ==========================================
+// Properties
+// ==========================================
+
+/**
+ * Whether a tag holds the properties of its parent rather than content of its
+ * own: `w:pPr`, `w:rPr`, `w:tcPr`, `w:tblPrEx`, `w:sdtPr`... and the column
+ * grid of a table, which a table cannot do without either.
+ */
+export const isPropertiesTag = (tag: string | null): boolean =>
+  tag != null &&
+  (tag.endsWith('Pr') || tag.endsWith('PrEx') || tag === WTag.tblGrid);
+
+// ==========================================
+// Range markers
+// ==========================================
+
+/**
+ * What can span content without wrapping it: a bookmark, the text a comment is
+ * about, an editing permission, a tracked move. Each is marked by two empty
+ * elements, `<name>Start` and `<name>End`, matched by `w:id`, with ids of
+ * their own for each of these.
+ */
+const RANGES = [
+  'w:bookmark',
+  'w:commentRange',
+  'w:perm',
+  'w:moveFromRange',
+  'w:moveToRange',
+] as const;
+
+export type RangeMarker = {
+  /** The tag, less `Start` or `End`: what tells the ranges apart. */
+  range: string;
+  isStart: boolean;
+};
+
+const RANGE_MARKERS: ReadonlyMap<string, RangeMarker> = new Map(
+  RANGES.flatMap((range): [string, RangeMarker][] => [
+    [`${range}Start`, { range, isStart: true }],
+    [`${range}End`, { range, isStart: false }],
+  ])
+);
+
+/** What a tag marks the start or the end of, if it is a range marker. */
+export const rangeMarkerOf = (tag: string | null): RangeMarker | undefined =>
+  tag == null ? undefined : RANGE_MARKERS.get(tag);

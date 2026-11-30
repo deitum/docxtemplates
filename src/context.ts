@@ -24,26 +24,29 @@ export function newContext(
   };
 }
 
+const emptyBuffers = (): WalkState['buffers'] =>
+  Object.fromEntries(
+    BUFFER_TAGS.map(tag => [
+      tag,
+      { text: '', cmds: '', hasInsertedText: false },
+    ])
+  ) as WalkState['buffers'];
+
 function newWalkState(): WalkState {
   return {
     level: 1,
-    jumpRequested: false,
-    buffers: Object.fromEntries(
-      BUFFER_TAGS.map(tag => [
-        tag,
-        { text: '', cmds: '', hasInsertedText: false },
-      ])
-    ) as WalkState['buffers'],
+    buffers: emptyBuffers(),
+    suppressedBuffers: emptyBuffers(),
+    detached: new WeakSet(),
+    properties: new WeakSet(),
+    ranges: new Map(),
     isCollectingCommand: false,
     command: '',
     openIfCount: 0,
     closedIfCount: 0,
-    // To verify we don't have a nested IF within the same `w:p` or `w:tr` tag
-    ifByParagraph: new Map(),
-    ifByTableRow: new Map(),
     // Replaced by `walkTemplate`. Left empty, every IF nested into another
     // one on the same line or table row is rejected.
-    ifEnds: () => new Map(),
+    constructEnds: () => new Map(),
     ifNames: new Map(),
   };
 }

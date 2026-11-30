@@ -621,7 +621,27 @@ The cells holding the `FOR` and `END-FOR` commands above are deleted, which is w
 makes the generated columns line up. This only happens to cells whose loop (or `IF`
 construct) spans several cells: a cell containing a complete `FOR`…`END-FOR` (or
 `IF`…`END-IF`) is kept, even when it renders to nothing, so that the other cells of
-the row stay in their columns.
+the row stay in their columns. A row all of whose cells are deleted is deleted with
+them, since Word reports a document holding a row with no cells as damaged, and so is a table left
+with no rows.
+
+A command does not need a paragraph of its own. What precedes the opening command of a loop (or an
+`IF` block) that spans paragraphs, rows or cells is rendered once, before it, however many times the
+loop repeats, and even when it repeats zero times. What follows the opening command is the beginning
+of the loop: the first item renders into the same paragraph, and every other one into a copy of it,
+with the same formatting. So, with `items` being `['a', 'b']`:
+
+```
+Items: +++FOR item IN items+++(+++$item+++)
++++END-FOR item+++
+```
+
+renders `Items: (a)`, then `(b)`, and just `Items: ` when `items` is empty.
+
+The same goes for a loop over table rows whose `FOR` is not in the first cell of its row: the cells
+ahead of it render once, in the row of the first item, and the rows of the other items have empty
+cells in their place, so that what follows the `FOR` stays in its column. Put the `FOR` in the first
+cell, or in a row of its own as above, to repeat the whole row.
 
 Finally, you can nest loops (this example assumes a different data set):
 
@@ -683,9 +703,8 @@ Status: +++IF ok+++fine+++ELSE+++not so fine+++END-IF+++
 ```
 
 Blocks can be nested within one paragraph or table row as well, with one restriction on where the
-inner block ends. To render it, the engine goes back to where it starts, and must not run into the
-outer `IF` on the way. So the inner block has to end inside the largest element (paragraph, table
-cell or row) that holds its own `IF` but not the outer one. Closing it in the paragraph it starts in
+inner block ends: inside the largest element (paragraph, table cell or row) that holds its own `IF`
+but not the outer one. Closing it in the paragraph it starts in
 is always fine, as is closing it in the same table cell when it starts in a paragraph of its own:
 
 ```

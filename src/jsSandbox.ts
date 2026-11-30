@@ -166,7 +166,8 @@ export async function runUserJsAndGetRaw(
   try {
     // Rewritten inside the `try`, so that a transform that throws fails its
     // command the way the snippet itself would. Errors keep quoting `code`.
-    sandbox[SandboxKey.code] = sourceOf(ctx, code);
+    const source = sourceOf(ctx, code);
+    sandbox[SandboxKey.code] = source;
     if (ctx.options.runJs) {
       const temp = ctx.options.runJs({ sandbox, ctx: runJsContextOf(ctx) });
       context = temp.modifiedSandbox;
@@ -177,7 +178,7 @@ export async function runUserJsAndGetRaw(
       result = await wrapper.call(context);
     } else {
       context = sandbox;
-      const script = compile(ctx, sandbox[SandboxKey.code] ?? '');
+      const script = compile(ctx, source);
       result = await script.runInContext(context);
     }
   } catch (err) {

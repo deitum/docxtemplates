@@ -59,8 +59,19 @@ describe('debug logging', () => {
     expect(joined).toContain('FOR loop on 0:item');
     expect(joined).toContain('EXPLORATION');
     expect(joined).toContain('IF loop on 1:__if_0');
-    expect(joined).toContain('Jumping to level');
+    expect(joined).toContain('Jumping back to the opening');
     expect(joined).toContain('Processing cmd: INS $item.name');
+  });
+
+  it('logs the empty nodes a rule keeps', async () => {
+    // A cell holding nothing but commands is kept, so as not to shift the row
+    const template = await makeDocx({
+      bodyXml: tableXml([[['+++EXEC x = 1+++'], ['plain']]]),
+    });
+    const logs = await captureLogs(() => createReport({ template, data: {} }));
+    expect(logs.join('\n')).toContain(
+      'Keeping empty w:tc: cell that is not part of a multi-cell construct'
+    );
   });
 
   it('logs an image command without choking on the nodes it builds', async () => {

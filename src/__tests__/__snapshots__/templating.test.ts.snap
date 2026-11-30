@@ -6782,76 +6782,6 @@ exports[`noSandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "{{",
                     },
                   ],
@@ -6902,6 +6832,16 @@ exports[`noSandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -6972,6 +6912,16 @@ exports[`noSandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -7232,76 +7182,6 @@ exports[`noSandbox > Template processing > 12 Processes a more complex inline FO
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "{{",
                     },
                   ],
@@ -7352,6 +7232,16 @@ exports[`noSandbox > Template processing > 12 Processes a more complex inline FO
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -7422,6 +7312,16 @@ exports[`noSandbox > Template processing > 12 Processes a more complex inline FO
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -8029,44 +7929,6 @@ exports[`noSandbox > Template processing > 13b Processes 2-level IF 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "Line 2",
                     },
                   ],
@@ -8282,22 +8144,6 @@ exports[`noSandbox > Template processing > 13b Processes 2-level IF 1`] = `
                   "_parent": [Circular],
                   "_tag": "w:t",
                 },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
               ],
               "_fTextNode": false,
               "_parent": [Circular],
@@ -8306,46 +8152,6 @@ exports[`noSandbox > Template processing > 13b Processes 2-level IF 1`] = `
             {
               "_attrs": {},
               "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-              ],
-              "_fTextNode": false,
-              "_parent": [Circular],
-              "_tag": "w:r",
-            },
-            {
-              "_attrs": {},
-              "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
                 {
                   "_attrs": {
                     "xml:space": "preserve",
@@ -8760,44 +8566,6 @@ exports[`noSandbox > Template processing > 13j Processes inline IF 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "Should appear in the output",
                     },
                   ],
@@ -8895,22 +8663,6 @@ exports[`noSandbox > Template processing > 13j Processes inline IF 1`] = `
                 "w:rsidRPr": "00681FD9",
               },
               "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
                 {
                   "_attrs": {
                     "xml:space": "preserve",
@@ -32262,15 +32014,6 @@ exports[`noSandbox > Template processing > regression test for issue #133 (and #
         },
         {
           "_attrs": {
-            "w:id": "0",
-          },
-          "_children": [],
-          "_fTextNode": false,
-          "_parent": [Circular],
-          "_tag": "w:bookmarkEnd",
-        },
-        {
-          "_attrs": {
             "w14:paraId": "29265C55",
             "w14:textId": "77777777",
             "w:rsidP": "00BE4F42",
@@ -32635,69 +32378,6 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r w:rsidR="00FC7DFC">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00B33067">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:proofErr w:type="gramEnd"/>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00FC7DFC">
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
@@ -32705,39 +32385,6 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -32771,6 +32418,8 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -32819,7 +32468,8 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:proofErr w:type="gramEnd"/>
@@ -32834,39 +32484,6 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -32900,6 +32517,8 @@ exports[`noSandbox > Template processing > treats existing text near nested FOR 
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -39949,76 +39568,6 @@ exports[`sandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "{{",
                     },
                   ],
@@ -40069,6 +39618,16 @@ exports[`sandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -40139,6 +39698,16 @@ exports[`sandbox > Template processing > 11 Processes inline FOR loops 1`] = `
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -40399,76 +39968,6 @@ exports[`sandbox > Template processing > 12 Processes a more complex inline FOR 
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "{{",
                     },
                   ],
@@ -40519,6 +40018,16 @@ exports[`sandbox > Template processing > 12 Processes a more complex inline FOR 
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -40589,6 +40098,16 @@ exports[`sandbox > Template processing > 12 Processes a more complex inline FOR 
                       "_parent": [Circular],
                       "_text": "",
                     },
+                  ],
+                  "_fTextNode": false,
+                  "_parent": [Circular],
+                  "_tag": "w:t",
+                },
+                {
+                  "_attrs": {
+                    "xml:space": "preserve",
+                  },
+                  "_children": [
                     {
                       "_children": [],
                       "_fTextNode": true,
@@ -41196,44 +40715,6 @@ exports[`sandbox > Template processing > 13b Processes 2-level IF 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "Line 2",
                     },
                   ],
@@ -41449,22 +40930,6 @@ exports[`sandbox > Template processing > 13b Processes 2-level IF 1`] = `
                   "_parent": [Circular],
                   "_tag": "w:t",
                 },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
               ],
               "_fTextNode": false,
               "_parent": [Circular],
@@ -41473,46 +40938,6 @@ exports[`sandbox > Template processing > 13b Processes 2-level IF 1`] = `
             {
               "_attrs": {},
               "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-              ],
-              "_fTextNode": false,
-              "_parent": [Circular],
-              "_tag": "w:r",
-            },
-            {
-              "_attrs": {},
-              "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
                 {
                   "_attrs": {
                     "xml:space": "preserve",
@@ -41927,44 +41352,6 @@ exports[`sandbox > Template processing > 13j Processes inline IF 1`] = `
                       "_children": [],
                       "_fTextNode": true,
                       "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
                       "_text": "Should appear in the output",
                     },
                   ],
@@ -42062,22 +41449,6 @@ exports[`sandbox > Template processing > 13j Processes inline IF 1`] = `
                 "w:rsidRPr": "00681FD9",
               },
               "_children": [
-                {
-                  "_attrs": {
-                    "xml:space": "preserve",
-                  },
-                  "_children": [
-                    {
-                      "_children": [],
-                      "_fTextNode": true,
-                      "_parent": [Circular],
-                      "_text": "",
-                    },
-                  ],
-                  "_fTextNode": false,
-                  "_parent": [Circular],
-                  "_tag": "w:t",
-                },
                 {
                   "_attrs": {
                     "xml:space": "preserve",
@@ -65429,15 +64800,6 @@ exports[`sandbox > Template processing > regression test for issue #133 (and #83
         },
         {
           "_attrs": {
-            "w:id": "0",
-          },
-          "_children": [],
-          "_fTextNode": false,
-          "_parent": [Circular],
-          "_tag": "w:bookmarkEnd",
-        },
-        {
-          "_attrs": {
             "w14:paraId": "29265C55",
             "w14:textId": "77777777",
             "w:rsidP": "00BE4F42",
@@ -65802,69 +65164,6 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r w:rsidR="00FC7DFC">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00B33067">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:proofErr w:type="gramEnd"/>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00FC7DFC">
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
@@ -65872,39 +65171,6 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -65938,6 +65204,8 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -65986,7 +65254,8 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:proofErr w:type="gramEnd"/>
@@ -66001,39 +65270,6 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -66067,6 +65303,8 @@ exports[`sandbox > Template processing > treats existing text near nested FOR lo
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>

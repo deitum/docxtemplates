@@ -18,7 +18,7 @@ import {
   WTag,
   XmlnsAttr,
 } from '../ooxml';
-import { newNonTextNode, newTextNode } from '../reportUtils';
+import { cloneTree, newNonTextNode, newTextNode } from '../reportUtils';
 import {
   type Context,
   type Image,
@@ -276,7 +276,7 @@ export const processLink = (ctx: Context, linkPars: LinkPars) => {
       [
         node(WTag.r, {}, [
           // A link with no formatting of its own gets the conventional underline
-          textRunProps ||
+          (textRunProps && cloneTree(textRunProps)) ||
             node(WTag.rPr, {}, [
               node(WTag.u, { [WAttr.val]: UNDERLINE_SINGLE }),
             ]),

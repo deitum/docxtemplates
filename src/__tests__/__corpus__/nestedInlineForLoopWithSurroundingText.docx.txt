@@ -18,7 +18,7 @@
   docProps/app.xml  cd75ebe1b53c72df13f736fe5a303b8e3549c7c2ad3bf98d84bef8aeb561f3af  (720 bytes)
   docProps/core.xml  41650d3263cbf279b72ad373de92b453e9a0ac3223bd9a5f9f7f3d0bd46ac4da  (755 bytes)
   word/_rels/document.xml.rels  b725d5476e76f555fc24ecb908474fd29b671687336e5e1177a5c4c35cb5939f  (817 bytes)
-  word/document.xml  9a64d7441e603070213e8b07bfe5e02aa7adf88cef25a267a659b66f221e0180  (16909 bytes)
+  word/document.xml  599ae03292f7cf268ff17917f2c76b53e632d365b8082d5251cd950eac0c5376  (12633 bytes)
   word/fontTable.xml  2c2f2db559fb7208d229e92b7483e5a4b02fbadd66c54cc822f0d30f92db9ae8  (1751 bytes)
   word/settings.xml  483c0d2b4ebf5d0fefab8b13128ccca176a20c9bc759d7c9f80b99bfae32b469  (4196 bytes)
   word/styles.xml  52bb65b9eb9ba9b972a29b0f9c514d52366d89540b6f2b67878556d173b83e47  (31794 bytes)
@@ -60,69 +60,6 @@
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r w:rsidR="00FC7DFC">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00B33067">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:proofErr w:type="gramEnd"/>
-      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00FC7DFC">
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
@@ -130,39 +67,6 @@
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -196,6 +100,8 @@
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -244,7 +150,8 @@
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:proofErr w:type="gramEnd"/>
@@ -274,39 +181,6 @@
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
         <w:t xml:space="preserve"> </w:t>
         <w:t xml:space="preserve">Hammer</w:t>
         <w:t xml:space="preserve"></w:t>
@@ -325,6 +199,8 @@
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -373,7 +249,8 @@
       </w:r>
       <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidR="0003395A" w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:proofErr w:type="gramEnd"/>
@@ -388,39 +265,6 @@
         <w:t xml:space="preserve"> </w:t>
       </w:r>
       <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidRPr="0003395A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="00C1162A">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="0042190B">
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r>
-        <w:t xml:space="preserve"></w:t>
-      </w:r>
-      <w:r w:rsidR="007A7A6F">
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>
@@ -454,6 +298,8 @@
       </w:r>
       <w:r w:rsidR="007A7A6F">
         <w:t xml:space="preserve"></w:t>
+      </w:r>
+      <w:r w:rsidRPr="0003395A">
         <w:t xml:space="preserve"></w:t>
       </w:r>
       <w:r>

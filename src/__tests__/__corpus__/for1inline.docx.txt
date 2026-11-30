@@ -18,7 +18,7 @@
   docProps/app.xml  607c35db46d3c16202941c88af19ae32863ba9fb52b3ea793a458ef1d531480c  (718 bytes)
   docProps/core.xml  3b915d350859c525de6e44752b749662b0b62de746331ec61e3a38ed6aca9d8c  (770 bytes)
   word/_rels/document.xml.rels  b725d5476e76f555fc24ecb908474fd29b671687336e5e1177a5c4c35cb5939f  (817 bytes)
-  word/document.xml  54824c310b1a3a27032a4e79c3f6dfdaaac0515eb2007ce98136f2f6f1c496c5  (2572 bytes)
+  word/document.xml  553249c5d63c09a8cd012e26c99c39ac9464f5bb0d68e690f9b72c32fc527f05  (2490 bytes)
   word/fontTable.xml  d6f9459b9743a7ef83947d8c474c8df6bbe0cbe58be8f766d0cd1fb5992df5c5  (1354 bytes)
   word/settings.xml  1618fcd47c643f9c8641c2f5076cb750856a284ffd913c9b933939a44082fb0e  (2965 bytes)
   word/styles.xml  4e4da2b5ea5df2fccd1b37e3ba43394e78f69b735d81bb96e7ae522e2bfa47ef  (30994 bytes)
@@ -40,17 +40,15 @@
     <w:p w:rsidR="00426180" w:rsidRDefault="001D6393" w:rsidP="001D6393">
       <w:r w:rsidRPr="001D6393">
         <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
-        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve">{{</w:t>
         <w:t xml:space="preserve">FIRST</w:t>
         <w:t xml:space="preserve">}}</w:t>
         <w:t xml:space="preserve"></w:t>
+        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve">{{</w:t>
         <w:t xml:space="preserve">SECOND</w:t>
         <w:t xml:space="preserve">}}</w:t>
+        <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve"></w:t>
         <w:t xml:space="preserve">{{</w:t>
         <w:t xml:space="preserve">THIRD</w:t>

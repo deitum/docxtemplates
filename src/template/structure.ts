@@ -202,17 +202,20 @@ export function analyzeStructure(
 }
 
 /**
- * The text node holding the END-IF of each IF construct of a part, keyed by
- * the one holding its IF. The engine needs to know this when an IF opens, to
- * tell whether one nested into another IF on the same line or table row can
- * render; see `jumpsBackClear`.
+ * The text node holding the END-IF or END-FOR of each FOR/IF construct of a
+ * part, keyed by the one holding its opening command. The engine needs to know
+ * this before it gets there: when an IF opens, to tell whether one nested into
+ * another IF on the same line or table row can render (see `jumpsBackClear`),
+ * and when it leaves the cell of an opening command, to tell whether the
+ * construct spans cells of the row (see `doesCellSpanCells`).
  *
- * Only what can be told for certain is listed. A text node holding several IFs
- * is left out, and so is every IF of a part whose structure does not add up or
- * that uses a `*shorthand`: an END-IF hidden behind a shorthand, or a missing
- * one, would pair up the IFs that follow it with the wrong END-IF.
+ * Only what can be told for certain is listed. A text node holding several
+ * opening commands is left out, and so is every construct of a part whose
+ * structure does not add up or that uses a `*shorthand`: an END-IF hidden
+ * behind a shorthand, or a missing one, would pair up the IFs that follow it
+ * with the wrong END-IF.
  */
-export function findIfEnds(
+export function findConstructEnds(
   template: Node,
   options: CreateReportOptions
 ): Map<Node, Node> {
@@ -223,14 +226,15 @@ export function findIfEnds(
   const { constructs, problems } = analyzeStructure(program, options);
   if (problems.length > 0) return ends;
 
+  // With no problem found, every construct is closed, and its indices are
+  // those of commands of the program
+  const nodeAt = (idx: number | null) =>
+    (program.commands[idx as number] as CommandSite).node;
   const sharedNodes = new Set<Node>();
   for (const construct of constructs) {
-    if (construct.kind !== Command.IF || construct.close == null) continue;
-    const ifNode = program.commands[construct.open]?.node;
-    const endNode = program.commands[construct.close]?.node;
-    if (ifNode == null || endNode == null) continue;
-    if (ends.has(ifNode)) sharedNodes.add(ifNode);
-    ends.set(ifNode, endNode);
+    const openNode = nodeAt(construct.open);
+    if (ends.has(openNode)) sharedNodes.add(openNode);
+    ends.set(openNode, nodeAt(construct.close));
   }
   for (const node of sharedNodes) ends.delete(node);
   return ends;

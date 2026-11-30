@@ -107,18 +107,18 @@ describe('constructs spanning several table cells', () => {
     expect(rows).toEqual([['Column 1', 'Column 2', 'Column 3']]);
   });
 
-  it('deletes every cell of a dynamic-columns table without columns', async () => {
-    const rows = await renderTable(
-      [
-        [
-          ['+++FOR col IN columns+++'],
-          ['+++INS $col+++'],
-          ['+++END-FOR col+++'],
-        ],
-      ],
-      { columns: [] }
-    );
-    expect(rows).toEqual([[]]);
+  it('deletes the row of a dynamic-columns table without columns', async () => {
+    // Word does not accept a row with no cells, and a table with no rows has
+    // nothing to show: here the table goes with its only row
+    const columns = [
+      ['+++FOR col IN columns+++'],
+      ['+++INS $col+++'],
+      ['+++END-FOR col+++'],
+    ];
+    expect(await renderTable([columns], { columns: [] })).toEqual([]);
+    expect(
+      await renderTable([[['Name'], ['List']], columns], { columns: [] })
+    ).toEqual([['Name', 'List']]);
   });
 
   it('deletes the IF/ELSE/END-IF cells of a construct spread over cells', async () => {

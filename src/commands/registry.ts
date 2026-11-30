@@ -19,7 +19,7 @@ import {
   ObjectCommandResultError,
 } from '../errors';
 import { runUserJsAndGetRaw } from '../jsSandbox';
-import { WTag, XML_SPACE_PRESERVE, XmlAttr } from '../ooxml';
+import { isBufferTag, WTag, XML_SPACE_PRESERVE, XmlAttr } from '../ooxml';
 import {
   findParentPorTrNode,
   getCurLoop,
@@ -27,6 +27,7 @@ import {
   isLoopSkippingOutput,
   logLoop,
   markCellIfLoopSpansCells,
+  recordOpening,
   tagOf,
 } from '../reportUtils';
 import {
@@ -209,19 +210,17 @@ const processForIf = async ({
     varName = forMatch[1];
   }
 
-  // Have we already seen this node, or is this a new construct?
-  const curLoop = getCurLoop(ctx);
-  if (curLoop && curLoop.varName === varName) {
-    // We're revisiting the IF command on the second pass (the one that renders
-    // the selected branch); start again from the first branch.
-    if (isIf) restartIfBranches(curLoop);
+  // A FOR right inside another one over the same variable is ignored, and its
+  // END-FOR closes the outer one: how the walk used to tell a FOR it went back
+  // over from a new one, kept for the templates that may rely on it.
+  const parentLoop = getCurLoop(ctx);
+  if (!isIf && parentLoop?.varName === varName) {
     logLoop(ctx.scope.loops);
     return;
   }
 
   if (isIf) checkNoNestedIfInSameScope(ctx, node, cmd);
 
-  const parentLoop = getCurLoop(ctx);
   const fParentIsExploring =
     parentLoop != null && isLoopSkippingOutput(parentLoop);
 
@@ -254,6 +253,7 @@ const processForIf = async ({
 
   ctx.scope.loops.push({
     openNode: node,
+    opening: recordOpening(ctx),
     refNode: node,
     refNodeLevel: ctx.walk.level,
     varName,
@@ -268,58 +268,61 @@ const processForIf = async ({
 };
 
 /**
- * Two IF constructs on the same paragraph or table row can fight over the same
- * node when the walk jumps back, and loop forever (upstream issue #340). So an
- * IF nested into another one there is rejected, unless `jumpsBackClear` can
- * show it to be harmless.
+ * An IF nested into another one on the same paragraph or table row is
+ * rejected, unless `jumpsBackClear` can show it to be harmless: two such IFs
+ * used to fight over the same node when the walk jumped back, and loop forever
+ * (upstream issue #340).
+ *
+ * Which IFs are open is read off the stack of constructs, so that an inner IF
+ * that is accepted, and closes, does not leave the line or row unguarded for
+ * the IFs after it.
  */
 const checkNoNestedIfInSameScope = (ctx: Context, node: Node, cmd: string) => {
   const scopeNode = findParentPorTrNode(node);
   if (scopeNode == null) return;
-  const tag = tagOf(scopeNode);
-  const seen =
-    tag === WTag.p
-      ? ctx.walk.ifByParagraph
-      : tag === WTag.tr
-        ? ctx.walk.ifByTableRow
-        : null;
-  if (seen == null) return;
-  if (
-    seen.has(scopeNode) &&
-    seen.get(scopeNode) !== cmd &&
-    !jumpsBackClear(ctx, node)
-  ) {
-    throw new InvalidCommandError(
-      `Invalid IF command nested into another IF command on the same ${
-        tag === WTag.p ? 'line' : 'table row'
-      }`,
-      cmd
-    );
-  }
-  seen.set(scopeNode, cmd);
+  const nested = ctx.scope.loops.some(
+    loop =>
+      loop.isIf === true && findParentPorTrNode(loop.openNode) === scopeNode
+  );
+  if (!nested || jumpsBackClear(ctx, node)) return;
+  throw new InvalidCommandError(
+    `Invalid IF command nested into another IF command on the same ${
+      tagOf(scopeNode) === WTag.p ? 'line' : 'table row'
+    }`,
+    cmd
+  );
 };
 
 /**
- * Whether the IF at `node` can jump back without running into the opening
- * command of a construct that encloses it.
+ * Whether the IF at `node`, nested into another one on the same line or row,
+ * is one of those accepted.
  *
- * To render the branch it has selected, an IF jumps back to where it started
- * and walks that part of the tree again. Where it started grows while the
- * construct is explored: from the text node of the IF, up to the outermost
- * element that does not also hold its END-IF. Any opening command in there is
- * met again, and the construct it opens is opened a second time — that is the
- * loop of #340. An IF closed in its own paragraph, though, jumps back no further
- * than that paragraph, and is harmless however it is nested.
+ * Up to 1.3, rendering the branch of an IF walked again part of what precedes
+ * it, and could open an enclosing construct a second time, which looped
+ * forever (upstream issue #340): this made sure that it would not. The walk
+ * no longer goes over anything twice, but the templates accepted are still
+ * the same, and so the part that used to be walked again is still worked out:
+ * within the outermost element around the IF that does not hold its END-IF,
+ * the outermost paragraph, row, cell or table around the IF, or else the IF
+ * itself (`rewalked`). It must not hold the opening command of a construct
+ * still open. So an IF closed in its own paragraph, or on the line it opens,
+ * is accepted however it is nested, and how Word happens to have split the
+ * line into runs does not matter.
  *
  * When it cannot be told where the IF closes, the answer is no.
  */
 const jumpsBackClear = (ctx: Context, node: Node): boolean => {
-  const endNode = ctx.walk.ifEnds().get(node);
+  const endNode = ctx.walk.constructEnds().get(node);
   if (endNode == null) return false;
   let jumpTarget = node;
   while (jumpTarget._parent != null && !isInside(endNode, jumpTarget._parent))
     jumpTarget = jumpTarget._parent;
-  return !ctx.scope.loops.some(loop => isInside(loop.openNode, jumpTarget));
+  let rewalked = node;
+  for (let cur = node; cur !== jumpTarget;) {
+    cur = cur._parent as Node;
+    if (isBufferTag(tagOf(cur)) || tagOf(cur) === WTag.tbl) rewalked = cur;
+  }
+  return !ctx.scope.loops.some(loop => isInside(loop.openNode, rewalked));
 };
 
 /**
@@ -400,14 +403,6 @@ const processEndForIf = ({ node, ctx, cmd, name, rest }: CommandArgs): void => {
       cmd
     );
 
-  // The scope is free for another IF again
-  const scopeNode = findParentPorTrNode(node);
-  if (scopeNode != null) {
-    const tag = tagOf(scopeNode);
-    if (tag === WTag.p) ctx.walk.ifByParagraph.delete(scopeNode);
-    else if (tag === WTag.tr) ctx.walk.ifByTableRow.delete(scopeNode);
-  }
-
   // First time we visit an END-IF node, we assign it the arbitrary name
   // generated when the IF was processed
   if (isIf && !ctx.walk.ifNames.has(node)) {
@@ -417,8 +412,8 @@ const processEndForIf = ({ node, ctx, cmd, name, rest }: CommandArgs): void => {
 
   // Is this the END-IF/END-FOR we're expecting? If not:
   // - If it names one of the enclosing loops, the template is malformed.
-  // - Otherwise ignore it; an END-IF/END-FOR belonging to an earlier part of
-  //   the current loop's paragraph shows up here legitimately.
+  // - Otherwise ignore it, as has always been done with an END-FOR naming
+  //   no FOR that is open.
   const varName = isIf ? ctx.walk.ifNames.get(node) : rest;
   if (curLoop.varName !== varName) {
     if (ctx.scope.loops.find(o => o.varName === varName) == null) {
@@ -445,7 +440,7 @@ const processEndForIf = ({ node, ctx, cmd, name, rest }: CommandArgs): void => {
   if (nextItem != null) {
     // Next iteration: jump back to the node the construct opened on
     ctx.scope.vars[varName] = nextItem;
-    ctx.walk.jumpRequested = true;
+    ctx.walk.jumpBackTo = curLoop;
     curLoop.idx = nextIdx;
     if (isIf) restartIfBranches(curLoop);
   } else {
