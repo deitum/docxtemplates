@@ -12,6 +12,7 @@ var WTag = /* @__PURE__ */ ((WTag2) => {
   WTag2["r"] = "w:r";
   WTag2["t"] = "w:t";
   WTag2["tbl"] = "w:tbl";
+  WTag2["tblGrid"] = "w:tblGrid";
   WTag2["tr"] = "w:tr";
   WTag2["tc"] = "w:tc";
   WTag2["rPr"] = "w:rPr";
@@ -166,6 +167,7 @@ const EMU_PER_CM = 36e4;
 const ROTATION_UNITS_PER_DEGREE = 6e4;
 const BUFFER_TAGS = ["w:p" /* p */, "w:tr" /* tr */, "w:tc" /* tc */];
 const isBufferTag = (tag) => tag === "w:p" /* p */ || tag === "w:tr" /* tr */ || tag === "w:tc" /* tc */;
+const isPropertiesTag = (tag) => tag != null && (tag.endsWith("Pr") || tag.endsWith("PrEx") || tag === "w:tblGrid" /* tblGrid */);
 
 const noSink = () => {
 };
@@ -2109,6 +2111,13 @@ function newResources(lastImageAndShapeId = 0) {
       if (node != null) pending.delete(kind);
       return node;
     },
+    savePending() {
+      return new Map(pending);
+    },
+    restorePending(snapshot) {
+      pending.clear();
+      for (const [kind, node] of snapshot) pending.set(kind, node);
+    },
     textRunProps: void 0
   };
 }
@@ -2412,6 +2421,32 @@ const addChild = (parent, child) => {
 const getCurLoop = (ctx) => ctx.scope.loops[ctx.scope.loops.length - 1] ?? null;
 const isIfBranchSuppressed = (loop) => loop.isIf === true && loop.ifCurrentBranch != null && loop.ifActiveBranch != null && loop.ifCurrentBranch !== loop.ifActiveBranch;
 const isLoopSkippingOutput = (loop) => loop.idx <= EXPLORATION_PASS || isIfBranchSuppressed(loop);
+const copyBuffers = (buffers) => {
+  const copy = (b) => ({ ...b });
+  return {
+    [WTag.p]: copy(buffers[WTag.p]),
+    [WTag.tr]: copy(buffers[WTag.tr]),
+    [WTag.tc]: copy(buffers[WTag.tc])
+  };
+};
+const recordOpening = (ctx) => {
+  const out = ctx.walk.textOut;
+  const path = [];
+  for (let child = out; child._parent != null; child = child._parent) {
+    const node = child._parent;
+    const count = node._children.length;
+    if (node._children[count - 1] !== child) break;
+    path.push({ node, count, child });
+  }
+  return {
+    out,
+    path,
+    level: ctx.walk.level,
+    buffers: copyBuffers(ctx.walk.buffers),
+    cell: ctx.walk.cell && { ...ctx.walk.cell },
+    pending: ctx.resources.savePending()
+  };
+};
 const isLoopExploring = (ctx) => {
   const curLoop = getCurLoop(ctx);
   return curLoop != null && isLoopSkippingOutput(curLoop);
@@ -2453,12 +2488,20 @@ const markCellIfLoopSpansCells = (ctx, node, loop) => {
   if (cell == null) return;
   const cmdCell = findCellNode(node);
   if (cmdCell !== cell.node) return;
-  if (findCellNode(loop.refNode) !== cmdCell) cell.spansCells = true;
+  if (findCellNode(loop.refNode) !== cmdCell && isInside(loop.openNode, cmdCell._parent))
+    cell.spansCells = true;
 };
 const doesCellSpanCells = (ctx) => {
   const cell = ctx.walk.cell;
   if (cell == null) return false;
-  return cell.spansCells || ctx.scope.loops.some((loop) => findCellNode(loop.refNode) === cell.node);
+  const row = cell.node._parent;
+  const closesPastRow = (loop) => {
+    const end = ctx.walk.constructEnds().get(loop.openNode);
+    return end != null && !isInside(end, row);
+  };
+  return cell.spansCells || ctx.scope.loops.some(
+    (loop) => findCellNode(loop.refNode) === cell.node && !closesPastRow(loop)
+  );
 };
 
 const node$1 = newNonTextNode;
@@ -2668,26 +2711,26 @@ function newContext(options, lastImageAndShapeId = 0) {
     resources: newResources(lastImageAndShapeId)
   };
 }
+const emptyBuffers = () => Object.fromEntries(
+  BUFFER_TAGS.map((tag) => [
+    tag,
+    { text: "", cmds: "", hasInsertedText: false }
+  ])
+);
 function newWalkState() {
   return {
     level: 1,
-    jumpRequested: false,
-    buffers: Object.fromEntries(
-      BUFFER_TAGS.map((tag) => [
-        tag,
-        { text: "", cmds: "", hasInsertedText: false }
-      ])
-    ),
+    buffers: emptyBuffers(),
+    suppressedBuffers: emptyBuffers(),
+    detached: /* @__PURE__ */ new WeakSet(),
+    properties: /* @__PURE__ */ new WeakSet(),
     isCollectingCommand: false,
     command: "",
     openIfCount: 0,
     closedIfCount: 0,
-    // To verify we don't have a nested IF within the same `w:p` or `w:tr` tag
-    ifByParagraph: /* @__PURE__ */ new Map(),
-    ifByTableRow: /* @__PURE__ */ new Map(),
     // Replaced by `walkTemplate`. Left empty, every IF nested into another
     // one on the same line or table row is rejected.
-    ifEnds: () => /* @__PURE__ */ new Map(),
+    constructEnds: () => /* @__PURE__ */ new Map(),
     ifNames: /* @__PURE__ */ new Map()
   };
 }
@@ -18068,7 +18111,8 @@ async function runUserJsAndGetRaw(data, code, ctx) {
   let context;
   let result;
   try {
-    sandbox[SandboxKey.code] = sourceOf(ctx, code);
+    const source = sourceOf(ctx, code);
+    sandbox[SandboxKey.code] = source;
     if (ctx.options.runJs) {
       const temp = ctx.options.runJs({ sandbox, ctx: runJsContextOf(ctx) });
       context = temp.modifiedSandbox;
@@ -18079,7 +18123,7 @@ async function runUserJsAndGetRaw(data, code, ctx) {
       result = await wrapper.call(context);
     } else {
       context = sandbox;
-      const script = compile(ctx, sandbox[SandboxKey.code] ?? "");
+      const script = compile(ctx, source);
       result = await script.runInContext(context);
     }
   } catch (err) {
@@ -18190,14 +18234,12 @@ const processForIf = async ({
       throw new InvalidCommandError("Invalid FOR command", cmd);
     varName = forMatch[1];
   }
-  const curLoop = getCurLoop(ctx);
-  if (curLoop && curLoop.varName === varName) {
-    if (isIf) restartIfBranches(curLoop);
+  const parentLoop = getCurLoop(ctx);
+  if (!isIf && parentLoop?.varName === varName) {
     logLoop(ctx.scope.loops);
     return;
   }
   if (isIf) checkNoNestedIfInSameScope(ctx, node, cmd);
-  const parentLoop = getCurLoop(ctx);
   const fParentIsExploring = parentLoop != null && isLoopSkippingOutput(parentLoop);
   let loopOver;
   let ifBranchTaken = false;
@@ -18222,6 +18264,7 @@ const processForIf = async ({
   }
   ctx.scope.loops.push({
     openNode: node,
+    opening: recordOpening(ctx),
     refNode: node,
     refNodeLevel: ctx.walk.level,
     varName,
@@ -18237,24 +18280,27 @@ const processForIf = async ({
 const checkNoNestedIfInSameScope = (ctx, node, cmd) => {
   const scopeNode = findParentPorTrNode(node);
   if (scopeNode == null) return;
-  const tag = tagOf(scopeNode);
-  const seen = tag === WTag.p ? ctx.walk.ifByParagraph : tag === WTag.tr ? ctx.walk.ifByTableRow : null;
-  if (seen == null) return;
-  if (seen.has(scopeNode) && seen.get(scopeNode) !== cmd && !jumpsBackClear(ctx, node)) {
-    throw new InvalidCommandError(
-      `Invalid IF command nested into another IF command on the same ${tag === WTag.p ? "line" : "table row"}`,
-      cmd
-    );
-  }
-  seen.set(scopeNode, cmd);
+  const nested = ctx.scope.loops.some(
+    (loop) => loop.isIf === true && findParentPorTrNode(loop.openNode) === scopeNode
+  );
+  if (!nested || jumpsBackClear(ctx, node)) return;
+  throw new InvalidCommandError(
+    `Invalid IF command nested into another IF command on the same ${tagOf(scopeNode) === WTag.p ? "line" : "table row"}`,
+    cmd
+  );
 };
 const jumpsBackClear = (ctx, node) => {
-  const endNode = ctx.walk.ifEnds().get(node);
+  const endNode = ctx.walk.constructEnds().get(node);
   if (endNode == null) return false;
   let jumpTarget = node;
   while (jumpTarget._parent != null && !isInside(endNode, jumpTarget._parent))
     jumpTarget = jumpTarget._parent;
-  return !ctx.scope.loops.some((loop) => isInside(loop.openNode, jumpTarget));
+  let rewalked = node;
+  for (let cur = node; cur !== jumpTarget; ) {
+    cur = cur._parent;
+    if (isBufferTag(tagOf(cur)) || tagOf(cur) === WTag.tbl) rewalked = cur;
+  }
+  return !ctx.scope.loops.some((loop) => isInside(loop.openNode, rewalked));
 };
 const restartIfBranches = (loop) => {
   loop.ifCurrentBranch = 0;
@@ -18314,12 +18360,6 @@ const processEndForIf = ({ node, ctx, cmd, name, rest }) => {
       `Unexpected ${name} outside of ${isIf ? "IF statement" : "FOR loop"} context`,
       cmd
     );
-  const scopeNode = findParentPorTrNode(node);
-  if (scopeNode != null) {
-    const tag = tagOf(scopeNode);
-    if (tag === WTag.p) ctx.walk.ifByParagraph.delete(scopeNode);
-    else if (tag === WTag.tr) ctx.walk.ifByTableRow.delete(scopeNode);
-  }
   if (isIf && !ctx.walk.ifNames.has(node)) {
     ctx.walk.ifNames.set(node, curLoop.varName);
     ctx.walk.closedIfCount += 1;
@@ -18342,7 +18382,7 @@ const processEndForIf = ({ node, ctx, cmd, name, rest }) => {
   const nextItem = curLoop.loopOver[nextIdx];
   if (nextItem != null) {
     ctx.scope.vars[varName] = nextItem;
-    ctx.walk.jumpRequested = true;
+    ctx.walk.jumpBackTo = curLoop;
     curLoop.idx = nextIdx;
     if (isIf) restartIfBranches(curLoop);
   } else {
@@ -18696,21 +18736,19 @@ function analyzeStructure(program, options) {
   }
   return { constructs, problems };
 }
-function findIfEnds(template, options) {
+function findConstructEnds(template, options) {
   const ends = /* @__PURE__ */ new Map();
   const program = compileTemplate(template, options.cmdDelimiter);
   if (program.commands.some((site) => nameOf(site, options).name == null))
     return ends;
   const { constructs, problems } = analyzeStructure(program, options);
   if (problems.length > 0) return ends;
+  const nodeAt = (idx) => program.commands[idx].node;
   const sharedNodes = /* @__PURE__ */ new Set();
   for (const construct of constructs) {
-    if (construct.kind !== Command.IF || construct.close == null) continue;
-    const ifNode = program.commands[construct.open]?.node;
-    const endNode = program.commands[construct.close]?.node;
-    if (ifNode == null || endNode == null) continue;
-    if (ends.has(ifNode)) sharedNodes.add(ifNode);
-    ends.set(ifNode, endNode);
+    const openNode = nodeAt(construct.open);
+    if (ends.has(openNode)) sharedNodes.add(openNode);
+    ends.set(openNode, nodeAt(construct.close));
   }
   for (const node of sharedNodes) ends.delete(node);
   return ends;
@@ -18728,8 +18766,8 @@ async function produceJsReport(data, template, ctx) {
 }
 const isTextNodeInsideWt = (node) => node._fTextNode && tagOf(node._parent) === WTag.t;
 async function walkTemplate(data, template, ctx, processor) {
-  let ifEnds;
-  ctx.walk.ifEnds = () => ifEnds ??= findIfEnds(template, ctx.options);
+  let ends;
+  ctx.walk.constructEnds = () => ends ??= findConstructEnds(template, ctx.options);
   const out = cloneNodeWithoutChildren(template);
   let nodeIn = template;
   let nodeOut = out;
@@ -18738,12 +18776,19 @@ async function walkTemplate(data, template, ctx, processor) {
   let loopCount = 0;
   const maximumWalkingDepth = ctx.options.maximumWalkingDepth || DEFAULT_MAXIMUM_WALKING_DEPTH;
   for (; ; ) {
-    const curLoop = getCurLoop(ctx);
+    const jumpBackTo = ctx.walk.jumpBackTo;
+    if (jumpBackTo != null) {
+      ctx.walk.jumpBackTo = void 0;
+      nodeOut = jumpBack(nodeIn, nodeOut, jumpBackTo, ctx);
+      nodeIn = jumpBackTo.openNode;
+      move = "JUMP" /* jump */;
+      loopCount++;
+      continue;
+    }
     const step = advance({
       nodeIn,
       ctx,
       previousMove: move,
-      curLoop,
       loopCount,
       maximumWalkingDepth
     });
@@ -18751,8 +18796,8 @@ async function walkTemplate(data, template, ctx, processor) {
     ({ node: nodeIn, move } = step);
     if (move !== "DOWN" /* down */) dropDeadOutputNode(nodeIn, nodeOut, ctx);
     if (move === "UP" /* up */) {
-      nodeOut = moveOutputUp(nodeIn, nodeOut, ctx, curLoop);
-    } else if (move === "DOWN" /* down */ || move === "SIDE" /* side */) {
+      nodeOut = moveOutputUp(nodeIn, nodeOut, ctx);
+    } else {
       nodeOut = await appendOutputNode(
         data,
         nodeIn,
@@ -18762,12 +18807,6 @@ async function walkTemplate(data, template, ctx, processor) {
         processor,
         errors
       );
-    } else {
-      for (let climb = step.deltaJump; climb > 0; climb -= 1) {
-        if (nodeOut._parent == null)
-          throw new InternalError("node parent is null");
-        nodeOut = nodeOut._parent;
-      }
     }
     loopCount++;
   }
@@ -18785,26 +18824,18 @@ function advance({
   nodeIn,
   ctx,
   previousMove,
-  curLoop,
   loopCount,
   maximumWalkingDepth
 }) {
-  if (ctx.walk.jumpRequested) {
-    if (!curLoop) throw new InternalError("jumping while curLoop is null");
-    const deltaJump = ctx.walk.level - curLoop.refNodeLevel;
-    ctx.walk.level = curLoop.refNodeLevel;
-    ctx.walk.jumpRequested = false;
-    return { node: curLoop.refNode, move: "JUMP" /* jump */, deltaJump };
-  }
   if (previousMove !== "UP" /* up */) {
     const firstChild = getFirstChild(nodeIn);
     if (firstChild) {
       ctx.walk.level += 1;
-      return { node: firstChild, move: "DOWN" /* down */, deltaJump: 0 };
+      return { node: firstChild, move: "DOWN" /* down */ };
     }
   }
   const nextSibling = getNextSibling(nodeIn);
-  if (nextSibling) return { node: nextSibling, move: "SIDE" /* side */, deltaJump: 0 };
+  if (nextSibling) return { node: nextSibling, move: "SIDE" /* side */ };
   const parent = nodeIn._parent;
   if (parent == null) {
     return null;
@@ -18815,26 +18846,28 @@ function advance({
     );
   }
   ctx.walk.level -= 1;
-  return { node: parent, move: "UP" /* up */, deltaJump: 0 };
+  return { node: parent, move: "UP" /* up */ };
 }
 function dropDeadOutputNode(nodeIn, nodeOut, ctx) {
   const tag = tagOf(nodeOut);
-  if (!isBufferTag(tag) && tag !== WTag.tbl) return;
-  let fRemoveNode = false;
-  if (isLoopExploring(ctx)) {
-    fRemoveNode = true;
-  } else if (isBufferTag(tag)) {
-    const buffers = ctx.walk.buffers[tag];
-    const heldOnlyCommands = buffers.text === "" && buffers.cmds !== "" && !buffers.hasInsertedText;
-    const rule = DROP_RULES[tag];
-    fRemoveNode = heldOnlyCommands && !rule.keep({ nodeIn, nodeOut, ctx });
+  if (!isBufferTag(tag)) return;
+  const parent = nodeOut._parent;
+  if (parent._children[parent._children.length - 1] !== nodeOut) return;
+  const buffers = (isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers)[tag];
+  const heldOnlyCommands = buffers.text === "" && buffers.cmds !== "" && !buffers.hasInsertedText;
+  if (!heldOnlyCommands) return;
+  const rule = DROP_RULES[tag];
+  if (rule.keep({ nodeIn, nodeOut, ctx })) {
+    return;
   }
-  if (fRemoveNode && nodeOut._parent != null) nodeOut._parent._children.pop();
+  parent._children.pop();
 }
-function moveOutputUp(nodeIn, nodeOut, ctx, curLoop) {
-  if (isLoopExploring(ctx) && curLoop && nodeIn === curLoop.refNode._parent) {
-    curLoop.refNode = nodeIn;
-    curLoop.refNodeLevel -= 1;
+function moveOutputUp(nodeIn, nodeOut, ctx) {
+  for (const loop of ctx.scope.loops) {
+    if (loop.idx > EXPLORATION_PASS || nodeIn !== loop.refNode._parent)
+      continue;
+    loop.refNode = nodeIn;
+    loop.refNodeLevel -= 1;
   }
   const nodeOutParent = nodeOut._parent;
   if (nodeOutParent == null) throw new InternalError("node parent is null");
@@ -18858,7 +18891,10 @@ function replaceOutputNode(nodeOut, ctx, replacement, extra) {
   parent._children.pop();
   parent._children.push(replacement);
   if (extra) parent._children.push(...extra);
-  for (const key of BUFFER_TAGS) ctx.walk.buffers[key].hasInsertedText = true;
+  for (const key of BUFFER_TAGS) {
+    ctx.walk.buffers[key].hasInsertedText = true;
+    ctx.walk.suppressedBuffers[key].hasInsertedText = true;
+  }
 }
 async function appendOutputNode(data, nodeIn, nodeOut, ctx, move, processor, errors) {
   if (move === "SIDE" /* side */) {
@@ -18872,20 +18908,105 @@ async function appendOutputNode(data, nodeIn, nodeOut, ctx, move, processor, err
   }
   const newNode = cloneNodeWithoutChildren(nodeIn);
   newNode._parent = nodeOut;
-  nodeOut._children.push(newNode);
-  if (!isLoopExploring(ctx) && (tag === WpTag.docPr || tag === VTag.shape)) {
+  const suppressed = isLoopExploring(ctx);
+  if (!suppressed) {
+    nodeOut._children.push(newNode);
+  } else if (isPropertiesTag(tag) || ctx.walk.properties.has(nodeOut)) {
+    nodeOut._children.push(newNode);
+    ctx.walk.properties.add(newNode);
+  } else {
+    ctx.walk.detached.add(newNode);
+  }
+  if (!suppressed && (tag === WpTag.docPr || tag === VTag.shape)) {
     assignNewShapeId(newNode, ctx);
   }
   if (isTextNodeInsideWt(nodeIn)) {
+    ctx.walk.textOut = newNode;
     const result = await processText(data, nodeIn, ctx, processor);
     if (typeof result === "string") {
       newNode._text = result;
     } else {
       errors.push(...result);
     }
+    if (ctx.walk.jumpBackTo == null) afterCommand(newNode, suppressed, ctx);
   }
   return newNode;
 }
+function afterCommand(nodeOut, wasSuppressed, ctx) {
+  const suppressed = isLoopExploring(ctx);
+  if (!wasSuppressed && suppressed)
+    ctx.walk.suppressedBuffers = copyBuffers(ctx.walk.buffers);
+  if (wasSuppressed && !suppressed) attachToOutput(nodeOut, ctx.walk);
+}
+function attachToOutput(node, walk) {
+  for (let cur = node; walk.detached.has(cur); cur = cur._parent) {
+    walk.detached.delete(cur);
+    cur._parent._children.push(cur);
+  }
+}
+function jumpBack(endIn, endOut, loop, ctx) {
+  const nodeOut = loop.idx === 0 ? resumeAtOpening(loop.opening, ctx) : reopen(endIn, endOut, loop, ctx);
+  ctx.walk.level = loop.opening.level;
+  return nodeOut;
+}
+function resumeAtOpening(opening, ctx) {
+  for (const { node, count, child } of opening.path)
+    node._children.splice(count - 1, node._children.length, child);
+  ctx.walk.buffers = copyBuffers(opening.buffers);
+  ctx.walk.cell = opening.cell && { ...opening.cell };
+  ctx.resources.restorePending(opening.pending);
+  if (isLoopExploring(ctx))
+    ctx.walk.suppressedBuffers = copyBuffers(opening.buffers);
+  return opening.out;
+}
+function reopen(endIn, endOut, loop, ctx) {
+  let nodeIn = endIn;
+  let nodeOut = endOut;
+  for (let level = ctx.walk.level; level > loop.refNodeLevel; level--) {
+    const parent = nodeIn._parent;
+    dropDeadOutputNode(parent, nodeOut, ctx);
+    nodeOut = moveOutputUp(parent, nodeOut, ctx);
+    nodeIn = parent;
+  }
+  dropDeadOutputNode(nodeIn, nodeOut, ctx);
+  const path = [];
+  for (let node = loop.openNode; node !== loop.refNode; ) {
+    path.unshift(node);
+    node = node._parent;
+  }
+  path.unshift(loop.refNode);
+  const opening = loop.openNode;
+  let parentOut = nodeOut._parent;
+  for (const [i, node] of path.entries()) {
+    const copy = cloneNodeWithoutChildren(node);
+    copy._parent = parentOut;
+    parentOut._children.push(copy);
+    const next = path[i + 1];
+    for (const child of node._children) {
+      if (child === next) break;
+      if (isPropertiesTag(tagOf(child)))
+        copy._children.push(cloneTree(child, copy));
+    }
+    const tag = tagOf(node);
+    if (isBufferTag(tag)) {
+      ctx.walk.buffers[tag] = {
+        text: "",
+        cmds: opening._text,
+        hasInsertedText: false
+      };
+      if (tag === WTag.tc) ctx.walk.cell = { node, spansCells: false };
+    }
+    parentOut = copy;
+  }
+  parentOut._text = "";
+  return parentOut;
+}
+const cloneTree = (node, parent) => {
+  const copy = cloneNodeWithoutChildren(node);
+  copy._parent = parent;
+  copy._children = node._children.map((child) => cloneTree(child, copy));
+  return copy;
+};
 function collectUnterminatedConstructErrors(ctx, errors) {
   const report = (err) => {
     if (ctx.options.failFast) throw err;

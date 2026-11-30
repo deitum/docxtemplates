@@ -2,12 +2,15 @@ import { logger } from './debug';
 import { TemplateParseError } from './errors';
 import { WTag } from './ooxml';
 import {
+  type BufferStatus,
   type Context,
   EXPLORATION_PASS,
   type LoopStatus,
   type Node,
   type NonTextNode,
+  type Opening,
   type TextNode,
+  type WalkState,
 } from './types';
 
 // ==========================================
@@ -172,10 +175,46 @@ const isIfBranchSuppressed = (loop: LoopStatus) =>
   loop.ifCurrentBranch !== loop.ifActiveBranch;
 
 // Whether the contents inside the given loop must be skipped, either because
-// the loop is being explored (first pass) or because it's an IF construct and
+// the loop is being explored (first pass), or because it's an IF construct and
 // the branch being walked is not the selected one.
 export const isLoopSkippingOutput = (loop: LoopStatus) =>
   loop.idx <= EXPLORATION_PASS || isIfBranchSuppressed(loop);
+
+export const copyBuffers = (
+  buffers: WalkState['buffers']
+): WalkState['buffers'] => {
+  const copy = (b: BufferStatus): BufferStatus => ({ ...b });
+  return {
+    [WTag.p]: copy(buffers[WTag.p]),
+    [WTag.tr]: copy(buffers[WTag.tr]),
+    [WTag.tc]: copy(buffers[WTag.tc]),
+  };
+};
+
+/**
+ * The state of the walk as the opening command of a construct runs, in the
+ * output text node `ctx.walk.textOut`; see `Opening`.
+ */
+export const recordOpening = (ctx: Context): Opening => {
+  const out = ctx.walk.textOut as Node;
+  const path: Opening['path'] = [];
+  for (let child = out; child._parent != null; child = child._parent) {
+    const node = child._parent;
+    const count = node._children.length;
+    // Not in the output (output is suppressed), or replaced by what an HTML
+    // command produced, which stays
+    if (node._children[count - 1] !== child) break;
+    path.push({ node, count, child });
+  }
+  return {
+    out,
+    path,
+    level: ctx.walk.level,
+    buffers: copyBuffers(ctx.walk.buffers),
+    cell: ctx.walk.cell && { ...ctx.walk.cell },
+    pending: ctx.resources.savePending(),
+  };
+};
 
 export const isLoopExploring = (ctx: Context) => {
   const curLoop = getCurLoop(ctx);
@@ -262,7 +301,13 @@ export const markCellIfLoopSpansCells = (
   if (cell == null) return;
   const cmdCell = findCellNode(node);
   if (cmdCell !== cell.node) return;
-  if (findCellNode(loop.refNode) !== cmdCell) cell.spansCells = true;
+  // Opened in another cell of the row: a construct over rows is not one over
+  // the cells of the rows it opens and closes in
+  if (
+    findCellNode(loop.refNode) !== cmdCell &&
+    isInside(loop.openNode, cmdCell._parent as Node)
+  )
+    cell.spansCells = true;
 };
 
 /**
@@ -270,12 +315,23 @@ export const markCellIfLoopSpansCells = (
  * that spans several cells, either because the construct was opened in the cell
  * and is still open now that the cell ends, or because one of its commands
  * referred to a construct opened in another cell.
+ *
+ * A construct opened in the cell, and known to close past its row, is one over
+ * rows: the walk leaves the cell before it can tell that by itself, while the
+ * construct is still being explored.
  */
 export const doesCellSpanCells = (ctx: Context): boolean => {
   const cell = ctx.walk.cell;
   if (cell == null) return false;
+  const row = cell.node._parent as Node;
+  const closesPastRow = (loop: LoopStatus) => {
+    const end = ctx.walk.constructEnds().get(loop.openNode);
+    return end != null && !isInside(end, row);
+  };
   return (
     cell.spansCells ||
-    ctx.scope.loops.some(loop => findCellNode(loop.refNode) === cell.node)
+    ctx.scope.loops.some(
+      loop => findCellNode(loop.refNode) === cell.node && !closesPastRow(loop)
+    )
   );
 };

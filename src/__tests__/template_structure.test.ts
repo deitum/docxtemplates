@@ -13,7 +13,7 @@ import { isError } from '../errors';
 import { resolveOptions } from '../options';
 import preprocessTemplate from '../preprocessTemplate';
 import { compileTemplate } from '../template/compile';
-import { analyzeStructure, findIfEnds } from '../template/structure';
+import { analyzeStructure, findConstructEnds } from '../template/structure';
 import { Command, type CreateReportOptions, type Node } from '../types';
 import { parseXml } from '../xml';
 import { caseName, CORPUS } from './corpus';
@@ -168,19 +168,19 @@ describe('analyzeStructure', () => {
   });
 });
 
-describe('findIfEnds', () => {
+describe('findConstructEnds', () => {
   /** The text nodes of the template's commands, in document order. */
-  const ifEnds = async (lines: string[]) => {
+  const constructEnds = async (lines: string[]) => {
     const options = resolveOptions({});
     const template = await parseBody(lines, options);
     const nodes = compileTemplate(template, options.cmdDelimiter).commands.map(
       site => site.node
     );
-    return { ends: findIfEnds(template, options), nodes };
+    return { ends: findConstructEnds(template, options), nodes };
   };
 
-  it('pairs each IF with the text node of its END-IF', async () => {
-    const { ends, nodes } = await ifEnds([
+  it('pairs each IF and FOR with the text node of its closing command', async () => {
+    const { ends, nodes } = await constructEnds([
       '+++IF a+++',
       '+++FOR item IN items+++',
       '+++IF b+++',
@@ -189,19 +189,24 @@ describe('findIfEnds', () => {
       '+++END-FOR item+++',
       '+++END-IF+++',
     ]);
-    expect(ends.size).toBe(2);
+    expect(ends.size).toBe(3);
     expect(ends.get(nodes[0] as Node)).toBe(nodes[6]);
+    expect(ends.get(nodes[1] as Node)).toBe(nodes[5]);
     expect(ends.get(nodes[2] as Node)).toBe(nodes[4]);
   });
 
   it('lists nothing for a part whose IFs do not add up', async () => {
-    const { ends } = await ifEnds(['+++IF a+++', '+++IF b+++', '+++END-IF+++']);
+    const { ends } = await constructEnds([
+      '+++IF a+++',
+      '+++IF b+++',
+      '+++END-IF+++',
+    ]);
     expect(ends.size).toBe(0);
   });
 
   it('lists nothing for a part with a shorthand it cannot resolve', async () => {
     // The shorthand could stand for an END-IF
-    const { ends } = await ifEnds([
+    const { ends } = await constructEnds([
       '+++ALIAS name INS $x+++',
       '+++IF a+++',
       '+++*name+++',
@@ -210,7 +215,7 @@ describe('findIfEnds', () => {
     expect(ends.size).toBe(0);
   });
 
-  it('leaves out a text node holding several IFs', async () => {
+  it('leaves out a text node holding several opening commands', async () => {
     // `preprocessTemplate` gives every command a text node of its own; without
     // it, both IFs below end up in one
     const options = resolveOptions({});
@@ -225,7 +230,7 @@ describe('findIfEnds', () => {
     const nodes = compileTemplate(template, options.cmdDelimiter).commands.map(
       site => site.node
     );
-    const ends = findIfEnds(template, options);
+    const ends = findConstructEnds(template, options);
     expect([...ends.keys()]).toEqual([nodes[3]]);
   });
 });

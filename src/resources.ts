@@ -24,6 +24,9 @@ export type PendingKind = 'image' | 'link' | 'html';
 /** A node a command built, and whatever should follow it. */
 export type PendingNode = { node: Node; extra?: Node[] };
 
+/** The nodes parked at some point, to go back to; see `savePending`. */
+export type PendingSnapshot = ReadonlyMap<PendingKind, PendingNode>;
+
 export type Resources = {
   /** Images to write into `word/media/`, by relationship id. */
   readonly images: Images;
@@ -52,6 +55,15 @@ export type Resources = {
   park(kind: PendingKind, pending: PendingNode): void;
   /** Takes the node parked under `kind`, if any, clearing it. */
   takePending(kind: PendingKind): PendingNode | undefined;
+  /**
+   * The nodes parked right now. The walk goes back to them when it goes back
+   * to where a FOR/IF construct opened: a LINK ahead of the IF in its run is
+   * spliced in when the run ends, which the exploration of the IF got to
+   * first.
+   */
+  savePending(): PendingSnapshot;
+  /** Parks exactly what `savePending` saw parked. */
+  restorePending(snapshot: PendingSnapshot): void;
 
   /**
    * The last `w:rPr` seen, so that a LINK can inherit the formatting of the run
@@ -117,6 +129,13 @@ export function newResources(lastImageAndShapeId = 0): Resources {
       const node = pending.get(kind);
       if (node != null) pending.delete(kind);
       return node;
+    },
+    savePending() {
+      return new Map(pending);
+    },
+    restorePending(snapshot) {
+      pending.clear();
+      for (const [kind, node] of snapshot) pending.set(kind, node);
     },
 
     textRunProps: undefined,

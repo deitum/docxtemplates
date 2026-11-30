@@ -8,8 +8,11 @@ import {
   logLoop,
   newNonTextNode,
   newTextNode,
+  recordOpening,
 } from '../reportUtils';
+import { newContext } from '../context';
 import { TemplateParseError } from '../errors';
+import { resolveOptions } from '../options';
 import { type Node, type TextNode } from '../types';
 
 /** `<w:r><w:t>text</w:t></w:r>`, with all the parent links wired up. */
@@ -156,10 +159,14 @@ describe('logLoop', () => {
 
   it('does not choke on either kind of loop', () => {
     const refNode: TextNode = newTextNode('');
+    const ctx = newContext(resolveOptions({}));
+    ctx.walk.textOut = refNode;
+    const opening = recordOpening(ctx);
     expect(() =>
       logLoop([
         {
           openNode: refNode,
+          opening,
           refNode,
           refNodeLevel: 1,
           varName: 'c',
@@ -168,6 +175,7 @@ describe('logLoop', () => {
         },
         {
           openNode: refNode,
+          opening,
           refNode,
           refNodeLevel: 2,
           varName: '__if_0',
@@ -179,5 +187,13 @@ describe('logLoop', () => {
         },
       ])
     ).not.toThrow();
+  });
+});
+
+describe('newContext', () => {
+  it('knows the END-IF of no IF until a walk fills that in', () => {
+    // So that, outside of a walk, every nested IF gets the cautious answer
+    const ctx = newContext(resolveOptions({}));
+    expect(ctx.walk.constructEnds().size).toEqual(0);
   });
 });

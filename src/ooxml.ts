@@ -25,6 +25,8 @@ export enum WTag {
   t = 'w:t',
   /** Table. */
   tbl = 'w:tbl',
+  /** The columns of a table. */
+  tblGrid = 'w:tblGrid',
   /** Table row. */
   tr = 'w:tr',
   /** Table cell. */
@@ -294,3 +296,16 @@ export type BufferTag = (typeof BUFFER_TAGS)[number];
 
 export const isBufferTag = (tag: string | null): tag is BufferTag =>
   tag === WTag.p || tag === WTag.tr || tag === WTag.tc;
+
+// ==========================================
+// Properties
+// ==========================================
+
+/**
+ * Whether a tag holds the properties of its parent rather than content of its
+ * own: `w:pPr`, `w:rPr`, `w:tcPr`, `w:tblPrEx`, `w:sdtPr`... and the column
+ * grid of a table, which a table cannot do without either.
+ */
+export const isPropertiesTag = (tag: string | null): boolean =>
+  tag != null &&
+  (tag.endsWith('Pr') || tag.endsWith('PrEx') || tag === WTag.tblGrid);

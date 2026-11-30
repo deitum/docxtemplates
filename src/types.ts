@@ -1,5 +1,5 @@
 import { type QualifiedAttribute } from 'sax';
-import { type Resources } from './resources';
+import { type PendingSnapshot, type Resources } from './resources';
 // Type-only, so that nothing pulls `node:vm` into the browser bundle.
 import type { Script } from 'node:vm';
 import { type BufferTag } from './ooxml';
@@ -365,12 +365,38 @@ export type Context = {
 export type WalkState = {
   /** Depth in the input tree. */
   level: number;
-  /** Whether a command asked to jump back to a loop's reference node. */
-  jumpRequested: boolean;
+  /**
+   * The construct a closing command has asked to go through once more, from
+   * its opening; see `LoopStatus.opening`.
+   */
+  jumpBackTo?: LoopStatus | undefined;
+  /** The output node of the text node whose commands are running. */
+  textOut?: Node | undefined;
   /** Text and commands seen so far in the enclosing `w:p` / `w:tr` / `w:tc`. */
   buffers: Record<BufferTag, BufferStatus>;
   /** The table cell being walked, if any. */
-  cell?: CellStatus;
+  cell?: CellStatus | undefined;
+  /**
+   * `buffers` as they were when output was last suppressed (see
+   * `isLoopExploring`). A node built before that, and left while output is
+   * still suppressed, is dropped or kept for what it held then: the rest of it
+   * is not rendered, and may never be.
+   */
+  suppressedBuffers: Record<BufferTag, BufferStatus>;
+  /**
+   * The output nodes built while output was suppressed, which the walk moves
+   * through but leaves out of their parent: none of it reaches the report,
+   * not even what is not text (a tab, a drawing). A node output resumes in
+   * joins the report then, along with those of its ancestors that are in
+   * here.
+   */
+  detached: WeakSet<Node>;
+  /**
+   * Formatting built while output was suppressed: unlike content, it goes into
+   * its parent, so that a node joining the report later comes with its
+   * properties. See `isPropertiesTag`.
+   */
+  properties: WeakSet<Node>;
 
   /** Whether the cursor is between an opening and a closing delimiter. */
   isCollectingCommand: boolean;
@@ -381,17 +407,11 @@ export type WalkState = {
   openIfCount: number;
   closedIfCount: number;
   /**
-   * The IF constructs open on each `w:p` / `w:tr`; two on one is an error,
-   * unless the second can be shown to be harmless (`ifEnds`).
+   * The text node holding the closing command of each FOR/IF construct of the
+   * part, keyed by the one holding its opening command; see
+   * `findConstructEnds`. Worked out on first use: few templates need it.
    */
-  ifByParagraph: Map<Node, string>;
-  ifByTableRow: Map<Node, string>;
-  /**
-   * The text node holding the END-IF of each IF construct of the part, keyed
-   * by the one holding its IF; see `findIfEnds`. Worked out on first use: only
-   * an IF nested into another one on the same line or table row needs it.
-   */
-  ifEnds: () => ReadonlyMap<Node, Node>;
+  constructEnds: () => ReadonlyMap<Node, Node>;
   /**
    * The internal name each IF / END-IF node has been given, assigned the first
    * time the node is reached. Kept here rather than on the node itself: a
@@ -459,6 +479,11 @@ export type LoopStatus = {
   /** Index of the item being rendered, or {@link EXPLORATION_PASS}. */
   idx: number;
   isIf?: boolean;
+  /**
+   * Where the opening command sits in the report, for each pass through the
+   * construct to start from.
+   */
+  opening: Opening;
 
   // The following fields are only used by IF loops, to support
   // IF / ELSE-IF / ELSE / END-IF constructs. They are reset back to `undefined`
@@ -472,6 +497,29 @@ export type LoopStatus = {
   ifBranchTaken?: boolean | undefined;
   /** Index of the final (unconditional) ELSE branch, if it has been seen already. */
   ifElseBranch?: number | undefined;
+};
+
+/**
+ * The state of the walk right after the opening command of a FOR/IF construct
+ * has run, which every pass through the construct starts from: none walks
+ * what precedes the command again. That is rendered once, before the
+ * construct, and stays in the report whatever the construct renders.
+ */
+export type Opening = {
+  /** The output text node of the opening command. */
+  out: Node;
+  /**
+   * The output nodes around `out`, innermost first, each with the number of
+   * children it had, the last of which leads to `out`. Only as far up as
+   * they are in the report.
+   */
+  path: Array<{ node: Node; count: number; child: Node }>;
+  /** Depth of the opening command in the input tree. */
+  level: number;
+  buffers: Record<BufferTag, BufferStatus>;
+  cell: CellStatus | undefined;
+  /** The nodes IMAGE/LINK/HTML commands ahead of it had left to splice in. */
+  pending: PendingSnapshot;
 };
 
 // ==========================================

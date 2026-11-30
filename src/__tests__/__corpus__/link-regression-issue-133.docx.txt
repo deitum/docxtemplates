@@ -35,7 +35,7 @@
   word/_rels/document.xml.rels  623b4956199220712b3ad2480a4505866d14ddd76634d50a00f3f62d4d59b33c  (2664 bytes)
   word/_rels/footer1.xml.rels  00c9d7daa8c72cea8a836dc8ef85e3a3afb8bc47a6f2e62c99b0b6f3a6537903  (496 bytes)
   word/_rels/header1.xml.rels  94bca6aec3177c3b64686e1248ecfb39e9750dc067c2274af33e6b442d1f6617  (289 bytes)
-  word/document.xml  80dbdab4fe5b56bf0cd7e0e87c3c81bb30f4b3dbb0a6bcab564993d10a11b0ca  (5589 bytes)
+  word/document.xml  ae2fa4802d1dd87db4eb518311675111734705d4324b63510459e94f310b78b2  (5559 bytes)
   word/endnotes.xml  153827c6abe5e9f9070a7fdec37c79e23bc3a16e8cb3e67792a7291fafb12de5  (2654 bytes)
   word/fontTable.xml  9f9ec1070ab7e2e17c009db31ab7d428aae6dae9f4049f006b0d17040ab9e176  (3676 bytes)
   word/footer1.xml  14d331296324d59f870c17d908d98debbf5d7b16388f04db184d7cfc8c8f5336  (14167 bytes)
@@ -138,7 +138,6 @@
       </w:hyperlink>
     </w:p>
     <w:p w14:paraId="22AAED23" w14:textId="35363B20" w:rsidR="00085599" w:rsidRDefault="00085599" w:rsidP="0026244B"/>
-    <w:bookmarkEnd w:id="0"/>
     <w:p w14:paraId="29265C55" w14:textId="77777777" w:rsidR="00BE4F42" w:rsidRPr="00BE4F42" w:rsidRDefault="00BE4F42" w:rsidP="00BE4F42">
       <w:pPr>
         <w:rPr>

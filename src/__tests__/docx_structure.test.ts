@@ -13,7 +13,7 @@ import {
   PENDING_SLOTS,
   TAG_SHOULD_CONTAIN,
 } from '../docx/structure';
-import { WTag, WpTag } from '../ooxml';
+import { isPropertiesTag, WTag, WpTag } from '../ooxml';
 import { resolveOptions } from '../options';
 import { newNonTextNode, tagOf } from '../reportUtils';
 import { type Context, type Node } from '../types';
@@ -132,6 +132,40 @@ describe('Resources', () => {
     );
     expect(ctx.resources.nextShapeId()).toEqual(9);
     expect(ctx.resources.lastShapeId).toEqual(9);
+  });
+});
+
+describe('pending nodes', () => {
+  it('come back as they were saved', () => {
+    // The walk goes back to them when it goes back to where a construct opened
+    const { resources } = ctxWith();
+    const link = { node: newNonTextNode(WTag.hyperlink) };
+    resources.park('link', link);
+    const saved = resources.savePending();
+    expect(resources.takePending('link')).toBe(link);
+    resources.park('html', { node: newNonTextNode(WTag.altChunk) });
+    resources.restorePending(saved);
+    expect(resources.takePending('html')).toBeUndefined();
+    expect(resources.takePending('link')).toBe(link);
+  });
+
+  it('are not changed by what is parked after they are saved', () => {
+    const { resources } = ctxWith();
+    const saved = resources.savePending();
+    resources.park('image', { node: newNonTextNode(WTag.drawing) });
+    expect(saved.size).toEqual(0);
+  });
+});
+
+describe('isPropertiesTag', () => {
+  it('tells the properties of a node from its content', () => {
+    const properties = ['w:pPr', 'w:rPr', 'w:tcPr', 'w:trPr', 'w:tblPr'];
+    for (const tag of [...properties, 'w:tblPrEx', 'w:sdtPr', 'w:tblGrid'])
+      expect(isPropertiesTag(tag)).toBe(true);
+    for (const tag of ['w:p', 'w:r', 'w:t', 'w:tbl', 'w:tab', 'w:hyperlink'])
+      expect(isPropertiesTag(tag)).toBe(false);
+    // A text node
+    expect(isPropertiesTag(null)).toBe(false);
   });
 });
 

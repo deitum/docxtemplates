@@ -12,7 +12,15 @@ import {
   fillRequiredChildren,
   PENDING_SLOTS,
 } from './docx/structure';
-import { BUFFER_TAGS, DrawAttr, isBufferTag, VTag, WpTag, WTag } from './ooxml';
+import {
+  BUFFER_TAGS,
+  DrawAttr,
+  isBufferTag,
+  isPropertiesTag,
+  VTag,
+  WpTag,
+  WTag,
+} from './ooxml';
 import { DEFAULT_MAXIMUM_WALKING_DEPTH } from './options';
 import { logger } from './debug';
 import {
@@ -22,24 +30,27 @@ import {
 } from './errors';
 import {
   cloneNodeWithoutChildren,
+  copyBuffers,
   debugPrintNode,
-  getCurLoop,
   getFirstChild,
   getNextSibling,
   isLoopExploring,
   tagOf,
 } from './reportUtils';
-import { findIfEnds } from './template/structure';
+import { findConstructEnds } from './template/structure';
 import {
   type Context,
+  EXPLORATION_PASS,
   type Htmls,
   type Images,
   type Links,
   type LoopStatus,
   type Node,
   type NonTextNode,
+  type Opening,
   type ReportData,
   type TextNode,
+  type WalkState,
 } from './types';
 
 /** How the cursor got to the node it is on. */
@@ -80,8 +91,9 @@ export async function walkTemplate(
   ctx: Context,
   processor: CommandProcessor
 ): Promise<ReportOutput> {
-  let ifEnds: ReadonlyMap<Node, Node> | undefined;
-  ctx.walk.ifEnds = () => (ifEnds ??= findIfEnds(template, ctx.options));
+  let ends: ReadonlyMap<Node, Node> | undefined;
+  ctx.walk.constructEnds = () =>
+    (ends ??= findConstructEnds(template, ctx.options));
 
   const out: Node = cloneNodeWithoutChildren(template);
   let nodeIn: Node = template;
@@ -94,14 +106,22 @@ export async function walkTemplate(
     ctx.options.maximumWalkingDepth || DEFAULT_MAXIMUM_WALKING_DEPTH;
 
   for (;;) {
-    const curLoop = getCurLoop(ctx);
+    // A closing command asked for another pass through its construct
+    const jumpBackTo = ctx.walk.jumpBackTo;
+    if (jumpBackTo != null) {
+      ctx.walk.jumpBackTo = undefined;
+      nodeOut = jumpBack(nodeIn, nodeOut, jumpBackTo, ctx);
+      nodeIn = jumpBackTo.openNode;
+      move = Move.jump;
+      loopCount++;
+      continue;
+    }
 
     // 1. Move the input cursor. `null` means the walk is over.
     const step = advance({
       nodeIn,
       ctx,
       previousMove: move,
-      curLoop,
       loopCount,
       maximumWalkingDepth,
     });
@@ -119,8 +139,8 @@ export async function walkTemplate(
 
     // 3. Apply the move to the output tree, and run the phase it triggers.
     if (move === Move.up) {
-      nodeOut = moveOutputUp(nodeIn, nodeOut, ctx, curLoop);
-    } else if (move === Move.down || move === Move.side) {
+      nodeOut = moveOutputUp(nodeIn, nodeOut, ctx);
+    } else {
       nodeOut = await appendOutputNode(
         data,
         nodeIn,
@@ -130,13 +150,6 @@ export async function walkTemplate(
         processor,
         errors
       );
-    } else {
-      // JUMP: climb the output tree back to the level the loop opened at.
-      for (let climb = step.deltaJump; climb > 0; climb -= 1) {
-        if (nodeOut._parent == null)
-          throw new InternalError('node parent is null');
-        nodeOut = nodeOut._parent;
-      }
     }
 
     loopCount++;
@@ -158,52 +171,36 @@ export async function walkTemplate(
 // The phases of one step
 // ==========================================
 
-type Step = { node: Node; move: Move; deltaJump: number };
+type Step = { node: Node; move: Move.down | Move.side | Move.up };
 
 /**
- * Picks the next input node: back to a loop's reference node if a command asked
- * for a jump, otherwise down, sideways or up, in that order. Returns `null`
- * when the root has been walked out of.
+ * Picks the next input node: down, sideways or up, in that order. Returns
+ * `null` when the root has been walked out of.
  */
 function advance({
   nodeIn,
   ctx,
   previousMove,
-  curLoop,
   loopCount,
   maximumWalkingDepth,
 }: {
   nodeIn: Node;
   ctx: Context;
   previousMove: Move | undefined;
-  curLoop: LoopStatus | null;
   loopCount: number;
   maximumWalkingDepth: number;
 }): Step | null {
-  if (ctx.walk.jumpRequested) {
-    if (!curLoop) throw new InternalError('jumping while curLoop is null');
-    if (logger.enabled)
-      logger.debug(
-        `Jumping to level ${curLoop.refNodeLevel}...`,
-        debugPrintNode(curLoop.refNode)
-      );
-    const deltaJump = ctx.walk.level - curLoop.refNodeLevel;
-    ctx.walk.level = curLoop.refNodeLevel;
-    ctx.walk.jumpRequested = false;
-    return { node: curLoop.refNode, move: Move.jump, deltaJump };
-  }
-
   // Down — but not if we have just come up, or we would walk in circles.
   if (previousMove !== Move.up) {
     const firstChild = getFirstChild(nodeIn);
     if (firstChild) {
       ctx.walk.level += 1;
-      return { node: firstChild, move: Move.down, deltaJump: 0 };
+      return { node: firstChild, move: Move.down };
     }
   }
 
   const nextSibling = getNextSibling(nodeIn);
-  if (nextSibling) return { node: nextSibling, move: Move.side, deltaJump: 0 };
+  if (nextSibling) return { node: nextSibling, move: Move.side };
 
   const parent = nodeIn._parent;
   if (parent == null) {
@@ -222,37 +219,42 @@ function advance({
     );
   }
   ctx.walk.level -= 1;
-  return { node: parent, move: Move.up, deltaJump: 0 };
+  return { node: parent, move: Move.up };
 }
 
 /**
- * Removes the output node we have just finished building, in the cases where it
- * should never have been emitted: nodes produced while exploring a loop, and
- * paragraphs, rows or cells that held nothing but commands.
+ * Removes the paragraph, row or cell we have just finished building from the
+ * output, if it held nothing but commands. Which survive anyway is stated in
+ * `DROP_RULES`, not here.
  *
- * Which of the latter survive anyway is stated in `DROP_RULES`, not here.
+ * A node built while output was suppressed is not in the output to begin with.
+ * One built before, and left while output is still suppressed, is judged by
+ * what it held when output got suppressed: say the paragraph of an IF that
+ * spans paragraphs, which keeps the text ahead of the IF, whatever the IF
+ * renders.
  */
 function dropDeadOutputNode(nodeIn: Node, nodeOut: Node, ctx: Context): void {
   const tag = tagOf(nodeOut);
-  if (!isBufferTag(tag) && tag !== WTag.tbl) return;
+  if (!isBufferTag(tag)) return;
+  // Not in the output, or replaced by what an HTML command produced
+  const parent = nodeOut._parent as Node;
+  if (parent._children[parent._children.length - 1] !== nodeOut) return;
 
-  let fRemoveNode = false;
-  if (isLoopExploring(ctx)) {
-    // Nothing generated during an exploration pass belongs in the output.
-    fRemoveNode = true;
-  } else if (isBufferTag(tag)) {
-    const buffers = ctx.walk.buffers[tag];
-    const heldOnlyCommands =
-      buffers.text === '' && buffers.cmds !== '' && !buffers.hasInsertedText;
-    const rule = DROP_RULES[tag];
-    fRemoveNode = heldOnlyCommands && !rule.keep({ nodeIn, nodeOut, ctx });
-    if (heldOnlyCommands && !fRemoveNode && logger.enabled)
-      logger.debug(`Keeping empty ${tag}: ${rule.name}`);
+  const buffers = (
+    isLoopExploring(ctx) ? ctx.walk.suppressedBuffers : ctx.walk.buffers
+  )[tag];
+  const heldOnlyCommands =
+    buffers.text === '' && buffers.cmds !== '' && !buffers.hasInsertedText;
+  if (!heldOnlyCommands) return;
+  const rule = DROP_RULES[tag];
+  if (rule.keep({ nodeIn, nodeOut, ctx })) {
+    if (logger.enabled) logger.debug(`Keeping empty ${tag}: ${rule.name}`);
+    return;
   }
 
   // The node leaves the output, but keeps its parent link, so that the walk can
   // still move up the tree through it.
-  if (fRemoveNode && nodeOut._parent != null) nodeOut._parent._children.pop();
+  parent._children.pop();
 }
 
 /**
@@ -260,19 +262,21 @@ function dropDeadOutputNode(nodeIn: Node, nodeOut: Node, ctx: Context): void {
  * behind: splicing in whatever an IMAGE/LINK/HTML command produced, and keeping
  * table cells structurally valid.
  */
-function moveOutputUp(
-  nodeIn: Node,
-  nodeOut: Node,
-  ctx: Context,
-  curLoop: LoopStatus | null
-): Node {
-  // Loop exploring? Update the reference node for the current loop
-  if (isLoopExploring(ctx) && curLoop && nodeIn === curLoop.refNode._parent) {
-    curLoop.refNode = nodeIn;
-    curLoop.refNodeLevel -= 1;
+function moveOutputUp(nodeIn: Node, nodeOut: Node, ctx: Context): Node {
+  // The walk has finished the reference node of every construct being explored
+  // that `nodeIn` is the parent of, without meeting its closing command: going
+  // back for the next pass will have to start from `nodeIn`. That goes for every
+  // construct of the stack, not only the innermost one: one opened in the same
+  // run as an inner construct would otherwise miss the climbs made while the
+  // inner one was open, and jump back to the middle of a run of another cell.
+  for (const loop of ctx.scope.loops) {
+    if (loop.idx > EXPLORATION_PASS || nodeIn !== loop.refNode._parent)
+      continue;
+    loop.refNode = nodeIn;
+    loop.refNodeLevel -= 1;
     if (logger.enabled)
       logger.debug(
-        `Updated loop '${curLoop.varName}' refNode: ` + debugPrintNode(nodeIn)
+        `Updated loop '${loop.varName}' refNode: ` + debugPrintNode(nodeIn)
       );
   }
 
@@ -315,7 +319,12 @@ function replaceOutputNode(
   parent._children.pop();
   parent._children.push(replacement);
   if (extra) parent._children.push(...extra);
-  for (const key of BUFFER_TAGS) ctx.walk.buffers[key].hasInsertedText = true;
+  // The replaced node may be left while output is suppressed, and be judged by
+  // `suppressedBuffers` then: say a run holding a LINK and then an IF.
+  for (const key of BUFFER_TAGS) {
+    ctx.walk.buffers[key].hasInsertedText = true;
+    ctx.walk.suppressedBuffers[key].hasInsertedText = true;
+  }
 }
 
 /**
@@ -347,15 +356,24 @@ async function appendOutputNode(
 
   const newNode: Node = cloneNodeWithoutChildren(nodeIn);
   newNode._parent = nodeOut;
-  nodeOut._children.push(newNode);
+  const suppressed = isLoopExploring(ctx);
+  if (!suppressed) {
+    nodeOut._children.push(newNode);
+  } else if (isPropertiesTag(tag) || ctx.walk.properties.has(nodeOut)) {
+    nodeOut._children.push(newNode);
+    ctx.walk.properties.add(newNode);
+  } else {
+    ctx.walk.detached.add(newNode);
+  }
 
   // Renumber shapes, so that copies made by a FOR loop don't share an id
-  if (!isLoopExploring(ctx) && (tag === WpTag.docPr || tag === VTag.shape)) {
+  if (!suppressed && (tag === WpTag.docPr || tag === VTag.shape)) {
     if (logger.enabled) logger.debug('detected a - ', debugPrintNode(newNode));
     assignNewShapeId(newNode as NonTextNode, ctx);
   }
 
   if (isTextNodeInsideWt(nodeIn)) {
+    ctx.walk.textOut = newNode;
     const result = await processText(data, nodeIn, ctx, processor);
     if (typeof result === 'string') {
       (newNode as TextNode)._text = result;
@@ -367,10 +385,164 @@ async function appendOutputNode(
     } else {
       errors.push(...result);
     }
+    // The node holds one command at most, see `preprocessTemplate`; a jump
+    // back sets the state of the walk itself.
+    if (ctx.walk.jumpBackTo == null) afterCommand(newNode, suppressed, ctx);
   }
 
   return newNode;
 }
+
+/**
+ * Catches up with what the command in `nodeOut` did to the output, if
+ * anything: suppressed it, or made it resume.
+ */
+function afterCommand(
+  nodeOut: Node,
+  wasSuppressed: boolean,
+  ctx: Context
+): void {
+  const suppressed = isLoopExploring(ctx);
+  if (!wasSuppressed && suppressed)
+    ctx.walk.suppressedBuffers = copyBuffers(ctx.walk.buffers);
+  if (wasSuppressed && !suppressed) attachToOutput(nodeOut, ctx.walk);
+}
+
+/**
+ * Puts a node built while output was suppressed into the output, now that
+ * output resumes inside it, along with its ancestors that were left out too.
+ * Each goes after the children its parent has, which are those built before
+ * output was suppressed, and its properties.
+ */
+function attachToOutput(node: Node, walk: WalkState): void {
+  // Whatever is built while output is suppressed has a parent to go into
+  for (let cur = node; walk.detached.has(cur); cur = cur._parent as Node) {
+    walk.detached.delete(cur);
+    (cur._parent as Node)._children.push(cur);
+  }
+}
+
+// ==========================================
+// Passes through a FOR/IF construct
+// ==========================================
+
+/**
+ * Goes back to where the construct whose closing command has just run opened,
+ * for another pass through it: the branch an IF has selected, or the next
+ * item of a FOR. The walk resumes right after the opening command, so nothing
+ * ahead of it is walked again: it was rendered once, before the construct
+ * opened, and its commands have run.
+ */
+function jumpBack(
+  endIn: Node,
+  endOut: Node,
+  loop: LoopStatus,
+  ctx: Context
+): Node {
+  if (logger.enabled)
+    logger.debug(
+      `Jumping back to the opening of '${loop.varName}'`,
+      debugPrintNode(loop.openNode)
+    );
+  const nodeOut =
+    loop.idx === 0
+      ? resumeAtOpening(loop.opening, ctx)
+      : reopen(endIn, endOut, loop, ctx);
+  ctx.walk.level = loop.opening.level;
+  return nodeOut;
+}
+
+/**
+ * The first pass after the exploration: the output goes back to what it was
+ * when the construct opened, which drops whatever the exploration built, and
+ * the walk carries on where the opening command left off. The first branch or
+ * item thus renders into the paragraph that holds the opening command, after
+ * whatever precedes it.
+ */
+function resumeAtOpening(opening: Opening, ctx: Context): Node {
+  for (const { node, count, child } of opening.path)
+    node._children.splice(count - 1, node._children.length, child);
+  ctx.walk.buffers = copyBuffers(opening.buffers);
+  ctx.walk.cell = opening.cell && { ...opening.cell };
+  ctx.resources.restorePending(opening.pending);
+  // An IF whose first branch is not the one selected
+  if (isLoopExploring(ctx))
+    ctx.walk.suppressedBuffers = copyBuffers(opening.buffers);
+  return opening.out;
+}
+
+/**
+ * Every pass after the first one goes into a copy of the element the construct
+ * repeats (the paragraph, row or cell holding its opening command, or the run
+ * if it closes on the same line), with the properties of everything around the
+ * opening command but nothing that precedes it.
+ *
+ * First, the elements the pass leaves unfinished are finished off as if the
+ * walk had left them: those around the closing command, up to the level the
+ * construct repeats at.
+ */
+function reopen(
+  endIn: Node,
+  endOut: Node,
+  loop: LoopStatus,
+  ctx: Context
+): Node {
+  // Both the closing command and the opening one are inside the parent of
+  // the repeated element: the parents climbed through below exist
+  let nodeIn = endIn;
+  let nodeOut = endOut;
+  for (let level = ctx.walk.level; level > loop.refNodeLevel; level--) {
+    const parent = nodeIn._parent as Node;
+    dropDeadOutputNode(parent, nodeOut, ctx);
+    nodeOut = moveOutputUp(parent, nodeOut, ctx);
+    nodeIn = parent;
+  }
+  dropDeadOutputNode(nodeIn, nodeOut, ctx);
+
+  // From the repeated element down to the opening command
+  const path: Node[] = [];
+  for (let node = loop.openNode; node !== loop.refNode;) {
+    path.unshift(node);
+    node = node._parent as Node;
+  }
+  path.unshift(loop.refNode);
+
+  const opening = loop.openNode as TextNode;
+  let parentOut = nodeOut._parent as Node;
+  for (const [i, node] of path.entries()) {
+    const copy = cloneNodeWithoutChildren(node);
+    copy._parent = parentOut;
+    parentOut._children.push(copy);
+    const next = path[i + 1];
+    for (const child of node._children) {
+      if (child === next) break;
+      if (isPropertiesTag(tagOf(child)))
+        copy._children.push(cloneTree(child, copy));
+    }
+
+    // As if the walk had just started it, with the opening command
+    const tag = tagOf(node);
+    if (isBufferTag(tag)) {
+      ctx.walk.buffers[tag] = {
+        text: '',
+        cmds: opening._text,
+        hasInsertedText: false,
+      };
+      if (tag === WTag.tc) ctx.walk.cell = { node, spansCells: false };
+    }
+    parentOut = copy;
+  }
+  // What the opening command rendered to
+  (parentOut as TextNode)._text = '';
+  return parentOut;
+}
+
+const cloneTree = (node: Node, parent: Node): Node => {
+  const copy = cloneNodeWithoutChildren(node);
+  copy._parent = parent;
+  copy._children = node._children.map(child => cloneTree(child, copy));
+  return copy;
+};
 
 function collectUnterminatedConstructErrors(ctx: Context, errors: Error[]) {
   const report = (err: Error) => {
