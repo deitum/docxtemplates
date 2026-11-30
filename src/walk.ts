@@ -39,6 +39,7 @@ import {
   debugPrintNode,
   getFirstChild,
   getNextSibling,
+  isInside,
   isLoopExploring,
   tagOf,
 } from './reportUtils';
@@ -250,6 +251,7 @@ function dropDeadOutputNode(nodeIn: Node, nodeOut: Node, ctx: Context): void {
   // The node leaves the output, but keeps its parent link, so that the walk can
   // still move up the tree through it.
   parent._children.pop();
+  keepRangeEnds(nodeOut, parent, ctx);
 }
 
 /**
@@ -501,6 +503,35 @@ function appendRangeEnd(node: Node, key: string, ctx: Context): void {
   // of it goes where the report stops
   detached.add(node);
   range.end = addChild(parent, cloneNodeWithoutChildren(node));
+}
+
+/**
+ * Keeps the end markers that would go with a node dropped from the output, of
+ * the ranges that start outside of it: they go where the node was. The
+ * paragraph holding the closing command of a construct is dropped as a rule,
+ * and is where Word tends to end the bookmarks it puts around what was pasted.
+ * A range that starts in the node goes with it.
+ */
+function keepRangeEnds(dropped: Node, parent: Node, ctx: Context): void {
+  const { ranges } = ctx.walk;
+  if (ranges.size === 0) return;
+  const visit = (node: Node) => {
+    const marker = rangeOf(node);
+    if (marker == null) {
+      node._children.forEach(visit);
+      return;
+    }
+    const range = ranges.get(marker.key);
+    if (marker.isStart || range == null || isInside(range.start, dropped))
+      return;
+    // The end on record may be a copy made here before, and dropped since:
+    // the paragraph of an opening command is dropped while its construct is
+    // explored, comes back when the construct renders, and is dropped again
+    if (range.end !== node && range.end != null && isInOutput(range.end))
+      return;
+    range.end = addChild(parent, cloneNodeWithoutChildren(node));
+  };
+  visit(dropped);
 }
 
 /**

@@ -1408,6 +1408,69 @@ describe('the markers of a range around the commands of a construct', () => {
     expect(markers(await reportOf(xml, { c: true }))).toEqual(BOTH);
   });
 
+  // The shape of the consent forms: Word's own bookmark around the signature
+  // block, whose last paragraph closes an IF
+  it('are both there when the range ends in a paragraph that is dropped', async () => {
+    const start = `<w:p>${START}${run('a')}</w:p>`;
+    const tails: [string, string[]][] = [
+      // A paragraph holding only commands
+      [`<w:p>${run('+++EXEC n = 1+++')}${END}</w:p>`, []],
+      // One that output resumes in, with nothing after the command
+      [
+        p('+++IF c+++') + `<w:p>${run('hidden +++END-IF+++')}${END}</w:p>`,
+        ['hidden '],
+      ],
+      [
+        p('+++IF c+++') +
+          p('hidden') +
+          `<w:p>${run('+++END-IF+++')}${END}</w:p>`,
+        ['hidden'],
+      ],
+      // The paragraph of an opening command, dropped once while the IF is
+      // explored and once more after it has rendered
+      [
+        `<w:p>${END}${run('+++IF c+++')}</w:p>` +
+          p('hidden') +
+          p('+++END-IF+++'),
+        ['hidden'],
+      ],
+    ];
+    for (const [tail, shown] of tails) {
+      const off = await reportOf(start + tail, { c: false });
+      expect(markers(off)).toEqual(BOTH);
+      expect(contents(off)).toEqual(['a']);
+      const on = await reportOf(start + tail, { c: true });
+      expect(markers(on)).toEqual(BOTH);
+      expect(contents(on)).toEqual(['a', ...shown]);
+    }
+  });
+
+  it('are both there once when the range ends in the row of an END-FOR', async () => {
+    // The row is dropped on every pass, and the table with it when no row is
+    // left
+    const xml =
+      `<w:p>${START}${run('a')}</w:p>` +
+      table(
+        [p('+++FOR x IN xs+++')],
+        [p('v+++$x+++')],
+        [`<w:p>${run('+++END-FOR x+++')}${END}</w:p>`]
+      );
+    const on = await reportOf(xml, { xs: [1, 2] });
+    expect(markers(on)).toEqual(BOTH);
+    expect(reportShape(on)).toEqual(['a', { rows: [['v1'], ['v2']] }]);
+    const off = await reportOf(xml, { xs: [] });
+    expect(markers(off)).toEqual(BOTH);
+    expect(reportShape(off)).toEqual(['a']);
+    expect(structureProblems(off)).toEqual([]);
+  });
+
+  it('are both gone for a range inside a paragraph that is dropped', async () => {
+    const xml = `<w:p>${START}${run('+++EXEC n = 1+++')}${END}</w:p>` + p('a');
+    const report = await reportOf(xml, {});
+    expect(markers(report)).toEqual([]);
+    expect(contents(report)).toEqual(['a']);
+  });
+
   it('are both gone when the start went with a paragraph of commands', async () => {
     const xml =
       `<w:p>${START}${run('+++EXEC n = 1+++')}</w:p>` +

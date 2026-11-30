@@ -18896,6 +18896,7 @@ function dropDeadOutputNode(nodeIn, nodeOut, ctx) {
   if (parent._children[parent._children.length - 1] !== nodeOut) return;
   if (!hollow && !heldOnlyCommands(nodeIn, nodeOut, ctx)) return;
   parent._children.pop();
+  keepRangeEnds(nodeOut, parent, ctx);
 }
 function heldOnlyCommands(nodeIn, nodeOut, ctx) {
   const tag = tagOf(nodeOut);
@@ -19020,6 +19021,24 @@ function appendRangeEnd(node, key, ctx) {
   }
   detached.add(node);
   range.end = addChild(parent, cloneNodeWithoutChildren(node));
+}
+function keepRangeEnds(dropped, parent, ctx) {
+  const { ranges } = ctx.walk;
+  if (ranges.size === 0) return;
+  const visit = (node) => {
+    const marker = rangeOf(node);
+    if (marker == null) {
+      node._children.forEach(visit);
+      return;
+    }
+    const range = ranges.get(marker.key);
+    if (marker.isStart || range == null || isInside(range.start, dropped))
+      return;
+    if (range.end !== node && range.end != null && isInOutput(range.end))
+      return;
+    range.end = addChild(parent, cloneNodeWithoutChildren(node));
+  };
+  visit(dropped);
 }
 function isInOutput(node) {
   for (let cur = node; cur._parent != null; cur = cur._parent)
