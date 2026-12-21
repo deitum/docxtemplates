@@ -84,7 +84,7 @@
   },
   "dependencies": {
     "jszip": "^3.10.2",
-    "sax": "^1.6.1"
+    "sax": "^2.0.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
